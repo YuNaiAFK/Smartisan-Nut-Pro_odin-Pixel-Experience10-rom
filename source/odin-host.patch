@@ -1,0 +1,15 @@
+diff --git a/config/BoardConfigKernel.mk b/config/BoardConfigKernel.mk
+index b381308..5b399b8 100644
+--- a/config/BoardConfigKernel.mk
++++ b/config/BoardConfigKernel.mk
+@@ -154,6 +154,10 @@ KERNEL_HOST_TOOLCHAIN_ROOT := $(GCC_PREBUILTS)/host/i686-apple-darwin-4.2.1/bin/
+ else
+ KERNEL_HOST_TOOLCHAIN_ROOT := $(GCC_PREBUILTS)/host/x86_64-linux-glibc2.17-4.8/bin/x86_64-linux-
+ endif
++ifeq ($(TARGET_DEVICE),odin)
++KERNEL_HOST_TOOLCHAIN_ROOT := /usr/bin/
++KERNEL_MAKE_FLAGS += HOSTCFLAGS="-O2 -fcommon -B/usr/bin/" HOSTCXXFLAGS="-O2 -B/usr/bin/" HOSTLDFLAGS="-B/usr/bin/"
++endif
+ KERNEL_MAKE_FLAGS += HOSTCC=$(KERNEL_HOST_TOOLCHAIN_ROOT)gcc
+ KERNEL_MAKE_FLAGS += HOSTCXX=$(KERNEL_HOST_TOOLCHAIN_ROOT)g++
+ 

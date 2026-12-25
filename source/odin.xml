@@ -1,0 +1,10 @@
+<manifest>
+  <remote name="odin-gh" fetch="https://github.com/" />
+  <remove-project name="external_motorola_faceunlock" />
+  <project remote="odin-gh" path="vendor/nxp/opensource/interfaces/nfc" name="LineageOS/android_vendor_nxp_interfaces_opensource_nfc" revision="9657b5746ba8c7f9667de44e83a7066457bb8dcf" upstream="refs/heads/lineage-17.1" />
+  <project remote="odin-gh" path="vendor/nxp/opensource/commonsys/external/libnfc-nci" name="LineageOS/android_vendor_nxp_opensource_external_libnfc-nci" revision="58d55df905820ade153842ded3a73cffcab8f481" upstream="refs/heads/lineage-17.1" />
+  <project remote="odin-gh" path="vendor/nxp/opensource/commonsys/frameworks" name="LineageOS/android_vendor_nxp_opensource_frameworks" revision="6ca7543c0cf9c8a2bdb55df93f93a6fe0f9556f0" upstream="refs/heads/lineage-17.1" />
+  <project remote="odin-gh" path="vendor/nxp/opensource/commonsys/packages/apps/Nfc" name="LineageOS/android_vendor_nxp_opensource_packages_apps_Nfc" revision="09ac81579706dc5a62c6c8a928bb974ca70c8ce0" upstream="refs/heads/lineage-17.1" />
+  <project remote="odin-gh" path="vendor/nxp/opensource/pn5xx/halimpl" name="LineageOS/android_vendor_nxp_opensource_halimpl" revision="d94db5602d95f53777ada6fb91c7cb777dc59688" upstream="refs/heads/lineage-17.1-pn5xx" />
+  <project remote="odin-gh" path="vendor/nxp/opensource/pn5xx/hidlimpl" name="LineageOS/android_vendor_nxp_opensource_hidlimpl" revision="3801d672f0f81fd1365ba5f784d98b8144276e30" upstream="refs/heads/lineage-17.1-pn5xx" />
+</manifest>
