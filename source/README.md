@@ -10,7 +10,7 @@
 
 ## v1.1.1 音訊核心修補
 
-在 v1.1 原始碼環境中，進入 `kernel/smartisan/msm8953`，執行 `patch -p1 < /path/to/source/odin-ear-clock.patch`。返回 Android 原始碼根目錄，執行 `source build/envsetup.sh`、`lunch aosp_odin-userdebug`、`m bootimage`。輸出為 `out/target/product/odin/boot.img`。修正僅涉及 MSM8x16 音訊編解碼器，不修改面板時序。重建原版 v1.1 時請略過本步驟。
+在 v1.1 原始碼環境中，進入 `kernel/smartisan/msm8953`，執行 `patch -p1 < /path/to/source/odin-ear-clock.patch`。返回 Android 原始碼根目錄，執行 `source build/envsetup.sh`、`lunch aosp_odin-userdebug`。完整 ROM 執行 `m bacon`；只編譯 Boot 則執行 `m bootimage`。輸出位於 `out/target/product/odin/`。修正僅涉及 MSM8x16 音訊編解碼器，不修改面板時序。重建原版 v1.1 時請略過本步驟。
 
 ## v1.1 增量修補
 
