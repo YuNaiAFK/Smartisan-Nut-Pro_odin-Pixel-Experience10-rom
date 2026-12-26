@@ -1,0 +1,42 @@
+diff --git a/src/java/com/android/ims/ImsManager.java b/src/java/com/android/ims/ImsManager.java
+index 7c24c7d..53a35f0 100644
+--- a/src/java/com/android/ims/ImsManager.java
++++ b/src/java/com/android/ims/ImsManager.java
+@@ -1739,6 +1739,37 @@ public class ImsManager {
+         log("Registration Callback registered.");
+     }
+ 
++    /**
++     * Pie CNE uses IMS radio technologies, not Q transport constants.
++     * @hide
++     */
++    public void addRegistrationCallback(ImsRegistrationImplBase.Callback listener)
++            throws ImsException {
++        if (listener == null) {
++            throw new NullPointerException("registration callback can't be null");
++        }
++        addRegistrationCallback(new ImsMmTelManager.RegistrationCallback() {
++            @Override
++            public void onRegistered(int transport) {
++                switch (transport) {
++                    case android.telephony.AccessNetworkConstants.TRANSPORT_TYPE_WWAN:
++                        listener.onRegistered(ImsRegistrationImplBase.REGISTRATION_TECH_LTE);
++                        break;
++                    case android.telephony.AccessNetworkConstants.TRANSPORT_TYPE_WLAN:
++                        listener.onRegistered(ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN);
++                        break;
++                    default:
++                        listener.onRegistered(ImsRegistrationImplBase.REGISTRATION_TECH_NONE);
++                }
++            }
++
++            @Override
++            public void onUnregistered(android.telephony.ims.ImsReasonInfo reason) {
++                listener.onDeregistered(reason);
++            }
++        });
++    }
++
+     /**
+      * Adds a callback that gets called when IMS registration has changed for the slot ID
+      * associated with this ImsManager.

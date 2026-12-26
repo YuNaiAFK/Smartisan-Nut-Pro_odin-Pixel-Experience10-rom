@@ -1,0 +1,240 @@
+diff --git a/packages/SystemUI/AndroidManifest.xml b/packages/SystemUI/AndroidManifest.xml
+index 8b5493f2..6b56af0a 100644
+--- a/packages/SystemUI/AndroidManifest.xml
++++ b/packages/SystemUI/AndroidManifest.xml
+@@ -133,6 +133,7 @@
+     <uses-permission android:name="android.permission.MANAGE_ACCOUNTS" />
+     <uses-permission android:name="android.permission.BIND_DEVICE_ADMIN" />
+     <uses-permission android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE" />
++    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+     <uses-permission android:name="android.permission.MEDIA_CONTENT_CONTROL" />
+     <uses-permission android:name="android.permission.ACCESS_KEYGUARD_SECURE_STORAGE" />
+     <uses-permission android:name="android.permission.TRUST_LISTENER" />
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/NavigationHandle.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/NavigationHandle.java
+index 4f7af580..f778c38f 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/NavigationHandle.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/NavigationHandle.java
+@@ -28,9 +28,29 @@ import android.view.ContextThemeWrapper;
+ import android.view.View;
+ 
+ import com.android.settingslib.Utils;
++import com.android.systemui.Dependency;
+ import com.android.systemui.R;
++import com.android.systemui.tuner.TunerService;
+ 
+ public class NavigationHandle extends View implements ButtonInterface {
++    private boolean mHidden;
++    private final TunerService.Tunable mHandleSetting = (key, value) -> {
++        mHidden = "1".equals(value);
++        invalidate();
++    };
++
++    @Override
++    protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        Dependency.get(TunerService.class).addTunable(mHandleSetting, "odin_hide_gesture_handle");
++    }
++
++    @Override
++    protected void onDetachedFromWindow() {
++        Dependency.get(TunerService.class).removeTunable(mHandleSetting);
++        super.onDetachedFromWindow();
++    }
++
+     private float mDarkIntensity = -1;
+ 
+     private final Paint mPaint = new Paint();
+@@ -63,7 +83,8 @@ public class NavigationHandle extends View implements ButtonInterface {
+     protected void onDraw(Canvas canvas) {
+         super.onDraw(canvas);
+ 
+-        // Draw that bar
++        // Keep the input region and app insets unchanged.
++        if (mHidden) return;
+         int navHeight = getHeight();
+         int height = mRadius * 2;
+         int width = getWidth();
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/NavigationModeController.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/NavigationModeController.java
+index 1df94110..54d7f9dc 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/NavigationModeController.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/NavigationModeController.java
+@@ -164,6 +164,15 @@ public class NavigationModeController implements Dumpable {
+         mContext.registerReceiverAsUser(mReceiver, UserHandle.ALL, preferredActivityFilter, null,
+                 null);
+ 
++        mContext.getContentResolver().registerContentObserver(
++                Secure.getUriFor("odin_hide_gesture_handle"), false,
++                new android.database.ContentObserver(new android.os.Handler(
++                        android.os.Looper.getMainLooper())) {
++                    @Override
++                    public void onChange(boolean selfChange) {
++                        syncGestureEdge(mCurrentUserContext, mMode);
++                    }
++                }, UserHandle.USER_ALL);
+         updateCurrentInteractionMode(false /* notify */);
+ 
+         // Check if we need to defer enabling gestural nav
+@@ -242,6 +251,7 @@ public class NavigationModeController implements Dumpable {
+         mCurrentUserContext = getCurrentUserContext();
+         int mode = getCurrentInteractionMode(mCurrentUserContext);
+         mMode = mode;
++        syncGestureEdge(mCurrentUserContext, mode);
+         mUiOffloadThread.submit(() -> {
+             Settings.Secure.putString(mCurrentUserContext.getContentResolver(),
+                     Secure.NAVIGATION_MODE, String.valueOf(mode));
+@@ -259,6 +269,25 @@ public class NavigationModeController implements Dumpable {
+         }
+     }
+ 
++    // Keep the swipe frame intact; only the inset reported to apps changes.
++    private void syncGestureEdge(Context context, int mode) {
++        mUiOffloadThread.submit(() -> {
++            final int user = context.getUserId();
++            final String pkg = "local.odin.gesture.edge";
++            final boolean hide = mode == NAV_BAR_MODE_GESTURAL
++                    && Secure.getIntForUser(context.getContentResolver(),
++                            "odin_hide_gesture_handle", 0, user) == 1;
++            try {
++                android.content.om.OverlayInfo info = mOverlayManager.getOverlayInfo(pkg, user);
++                if (info == null || info.isEnabled() == hide) return;
++                if (hide) mOverlayManager.setHighestPriority(pkg, user);
++                mOverlayManager.setEnabled(pkg, hide, user);
++            } catch (RemoteException | SecurityException e) {
++                Log.w(TAG, "Cannot update gesture inset", e);
++            }
++        });
++    }
++
+     public int addListener(ModeChangedListener listener) {
+         mListeners.add(listener);
+         return getCurrentInteractionMode(mCurrentUserContext);
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBar.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBar.java
+index d1120ca8..70e87082 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBar.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBar.java
+@@ -657,6 +657,7 @@ public class StatusBar extends SystemUI implements DemoMode,
+             mWakefulnessLifecycle.addObserver(mWakefulnessObserver);
+         }
+ 
++        new OdinMediaSpeaker(mContext);
+         mNotificationListener.registerAsSystemService();
+         if (mBubbleController != null) {
+             mBubbleController.setExpandListener(mBubbleExpandListener);
+diff --git a/telephony/java/android/telephony/ims/stub/ImsRegistrationImplBase.java b/telephony/java/android/telephony/ims/stub/ImsRegistrationImplBase.java
+index a08e0313..d059d50e 100644
+--- a/telephony/java/android/telephony/ims/stub/ImsRegistrationImplBase.java
++++ b/telephony/java/android/telephony/ims/stub/ImsRegistrationImplBase.java
+@@ -39,6 +39,15 @@ import java.lang.annotation.RetentionPolicy;
+ @SystemApi
+ public class ImsRegistrationImplBase {
+ 
++    /**
++     * Binary compatibility for the Pie Qualcomm CNE listener on odin.
++     * @hide
++     */
++    public static class Callback {
++        public void onRegistered(int registrationTech) {}
++        public void onDeregistered(ImsReasonInfo reason) {}
++    }
++
+     private static final String LOG_TAG = "ImsRegistrationImplBase";
+ 
+     /**
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/OdinMediaSpeaker.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/OdinMediaSpeaker.java
+new file mode 100644
+index 00000000..9c670064
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/OdinMediaSpeaker.java
+@@ -0,0 +1,92 @@
++package com.android.systemui.statusbar.phone;
++
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.media.AudioAttributes;
++import android.media.AudioDeviceInfo;
++import android.media.AudioManager;
++import android.media.AudioPlaybackConfiguration;
++import android.os.Handler;
++import android.util.Log;
++import com.android.systemui.Dependency;
++import com.android.systemui.tuner.TunerService;
++import java.util.List;
++
++/** Keep the extra receiver path tied to active media, never just the master switch. */
++final class OdinMediaSpeaker extends AudioManager.AudioPlaybackCallback {
++    private final AudioManager audio;
++    private final Handler worker = new Handler(Dependency.get(Dependency.BG_LOOPER));
++    private boolean enabled;
++    private int gain = 67;
++
++    OdinMediaSpeaker(Context context) {
++        audio = context.getSystemService(AudioManager.class);
++        audio.registerAudioPlaybackCallback(this, worker);
++        IntentFilter f = new IntentFilter(AudioManager.VOLUME_CHANGED_ACTION);
++        f.addAction(AudioManager.STREAM_DEVICES_CHANGED_ACTION);
++        context.registerReceiver(new BroadcastReceiver() {
++            @Override public void onReceive(Context c, Intent intent) {
++                if (enabled) refresh();
++            }
++        }, f, null, worker);
++        Dependency.get(TunerService.class).addTunable((key, value) -> worker.post(() -> {
++            if ("odin_ear_gain".equals(key)) {
++                try {
++                    gain = Math.max(0, Math.min(124, Integer.parseInt(value)));
++                } catch (NumberFormatException e) {
++                    gain = 67;
++                }
++            } else {
++                enabled = "1".equals(value);
++            }
++            refresh();
++        }), "odin_ear_gain", "odin_dual_speaker");
++    }
++
++    @Override public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
++        if (enabled) refresh();
++    }
++
++    private int requestedGain() {
++        final int stream = AudioManager.STREAM_MUSIC;
++        if (!enabled || audio.getMode() != AudioManager.MODE_NORMAL
++                || audio.getDevicesForStream(stream) != AudioManager.DEVICE_OUT_SPEAKER
++                || audio.isStreamMute(stream)) return 0;
++        boolean media = false;
++        for (AudioPlaybackConfiguration player : audio.getActivePlaybackConfigurations()) {
++            if (!player.isActive()) continue;
++            int usage = player.getAudioAttributes().getUsage();
++            if (usage == AudioAttributes.USAGE_MEDIA || usage == AudioAttributes.USAGE_GAME) {
++                media = true;
++            } else if (usage != AudioAttributes.USAGE_UNKNOWN) {
++                return 0;
++            }
++        }
++        int index = audio.getStreamVolume(stream);
++        if (!media || index <= 0) return 0;
++        if (gain == 0) return 0;
++        // Preserve the original 67 curve. Fade only the extra boost from step one.
++        int normal = compensate(Math.min(gain, 67), index, 7);
++        if (gain <= 67) return normal;
++        return Math.max(normal, compensate(gain, index, 1));
++    }
++
++    private int compensate(int setting, int index, int reference) {
++        if (index <= reference) return setting;
++        int device = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
++        float delta = audio.getStreamVolumeDb(AudioManager.STREAM_MUSIC, index, device)
++                - audio.getStreamVolumeDb(AudioManager.STREAM_MUSIC, reference, device);
++        if (!Float.isFinite(delta)) return 0;
++        return Math.max(0, setting - (int) Math.ceil(Math.max(0f, delta)));
++    }
++
++    private void refresh() {
++        try {
++            audio.setParameters("odin_media_ear=" + requestedGain());
++        } catch (RuntimeException e) {
++            Log.w("OdinMediaSpeaker", "Audio service unavailable", e);
++        }
++    }
++}

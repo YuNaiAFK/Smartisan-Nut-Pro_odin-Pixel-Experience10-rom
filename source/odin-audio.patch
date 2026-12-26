@@ -1,0 +1,97 @@
+diff --git a/hal/audio_hw.c b/hal/audio_hw.c
+index 54d01c0..00fc305 100644
+--- a/hal/audio_hw.c
++++ b/hal/audio_hw.c
+@@ -1064,6 +1064,30 @@ int disable_audio_route(struct audio_device *adev,
+     return 0;
+ }
+ 
++/* Called with adev->lock. Never layer the receiver on another output route. */
++static void odin_media_ear(struct audio_device *adev)
++{
++    const char *path = "odin-media-ear";
++    int gain = adev->odin_media_gain;
++    bool use = gain > 0 && gain <= 124 && adev->mode == AUDIO_MODE_NORMAL &&
++               adev->snd_dev_ref_cnt[SND_DEVICE_OUT_SPEAKER] > 0;
++    for (int i = SND_DEVICE_OUT_BEGIN; use && i < SND_DEVICE_OUT_END; ++i)
++        if (i != SND_DEVICE_OUT_SPEAKER && adev->snd_dev_ref_cnt[i] > 0)
++            use = false;
++    if (use) {
++        struct mixer_ctl *vol = mixer_get_ctl_by_name(adev->mixer, "RX1 Digital Volume");
++        if (!adev->odin_ear_active && vol &&
++            audio_route_apply_and_update_path(adev->audio_route, path) == 0)
++            adev->odin_ear_active = true;
++        if (adev->odin_ear_active && vol && mixer_ctl_set_value(vol, 0, gain) == 0)
++            return;
++    }
++    if (adev->odin_ear_active) {
++        audio_route_reset_and_update_path(adev->audio_route, path);
++        adev->odin_ear_active = false;
++    }
++}
++
+ int enable_snd_device(struct audio_device *adev,
+                       snd_device_t snd_device)
+ {
+@@ -1083,6 +1107,8 @@ int enable_snd_device(struct audio_device *adev,
+     }
+ 
+     adev->snd_dev_ref_cnt[snd_device]++;
++    if (snd_device < SND_DEVICE_OUT_END && snd_device != SND_DEVICE_OUT_SPEAKER)
++        odin_media_ear(adev);
+ 
+     if ((adev->snd_dev_ref_cnt[snd_device] > 1) &&
+             (platform_split_snd_device(adev->platform,
+@@ -1145,6 +1171,8 @@ int enable_snd_device(struct audio_device *adev,
+         audio_extn_dev_arbi_acquire(snd_device);
+         amplifier_enable_devices(snd_device, true);
+         audio_route_apply_and_update_path(adev->audio_route, device_name);
++        if (snd_device == SND_DEVICE_OUT_SPEAKER)
++            odin_media_ear(adev);
+ 
+         if (SND_DEVICE_OUT_HEADPHONES == snd_device &&
+             !adev->native_playback_enabled &&
+@@ -1195,6 +1223,8 @@ int disable_snd_device(struct audio_device *adev,
+ 
+     if (adev->snd_dev_ref_cnt[snd_device] == 0) {
+         ALOGD("%s: snd_device(%d: %s)", __func__, snd_device, device_name);
++        if (snd_device == SND_DEVICE_OUT_SPEAKER)
++            odin_media_ear(adev);
+ 
+         if (platform_can_enable_spkr_prot_on_device(snd_device) &&
+              audio_extn_spkr_prot_is_enabled()) {
+@@ -6880,6 +6910,13 @@ static int adev_set_parameters(struct audio_hw_device *dev, const char *kvpairs)
+         goto error;
+ 
+     pthread_mutex_lock(&adev->lock);
++    if (str_parms_get_int(parms, "odin_media_ear", &val) >= 0) {
++        adev->odin_media_gain = val >= 1 && val <= 124 ? val : 0;
++        odin_media_ear(adev);
++        pthread_mutex_unlock(&adev->lock);
++        str_parms_destroy(parms);
++        return 0;
++    }
+     ret = str_parms_get_str(parms, "BT_SCO", value, sizeof(value));
+     if (ret >= 0) {
+         /* When set to false, HAL should disable EC and NS */
+@@ -7191,6 +7228,7 @@ static int adev_set_mode(struct audio_hw_device *dev, audio_mode_t mode)
+         if (amplifier_set_mode(mode) != 0)
+             ALOGE("Failed setting amplifier mode");
+         adev->mode = mode;
++        odin_media_ear(adev);
+         if (voice_is_in_call(adev) &&
+             (mode == AUDIO_MODE_NORMAL ||
+              (mode == AUDIO_MODE_IN_COMMUNICATION && !voice_is_call_state_active(adev)))) {
+diff --git a/hal/audio_hw.h b/hal/audio_hw.h
+index fe2e30e..835298b 100644
+--- a/hal/audio_hw.h
++++ b/hal/audio_hw.h
+@@ -548,6 +548,8 @@ struct audio_device {
+     void *ext_hw_plugin;
+     bool use_old_pspd_mix_ctrl;
+     amplifier_device_t *amp;
++    int odin_media_gain;
++    bool odin_ear_active;
+ };
+ 
+ int select_devices(struct audio_device *adev,

@@ -1,29 +1,43 @@
 # Pixel Experience 10 · 堅果 Pro
 
-**v1.0 社群正式版｜Android 10｜2026-12-25**
+**v1.1 社群正式版｜Android 10｜60 Hz｜版本號 `95e39da94c`**
 
-這是為第一代 Smartisan 堅果 Pro（代號 `odin`）移植的非官方 ROM，內建 Google 服務，不需另刷 GApps。已在 **OD103** 實機完成全新安裝，能開機並進入 Google 初始設定。其他型號尚未驗證，堅果 Pro 2、Pro 2S 與 Pro 3 不適用。
+[下載 v1.1 刷機包（898 MiB）](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1/PixelExperience_odin-10.0-20261226-1619-UNOFFICIAL.zip) · [版本說明](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/tag/v1.1) · [回報問題](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/issues)
 
-[下載 v1.0 刷機包](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.0/PixelExperience_odin-10.0-20261225-1409-UNOFFICIAL.zip) · [版本說明與核心原始碼](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/tag/v1.0) · [回報問題](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/issues)
+適用於第一代 Smartisan 堅果 Pro（`odin`），已在 **OD103（standard）** 實機驗證。內建 Google 服務，不需另刷 GApps。其他硬體版本尚未驗證，請勿刷入堅果 Pro 2、Pro 2S、Pro 3 或同代號的小米 MIX 4。
 
-> **建議用備用機測試。** 首次開機時，高通資料服務曾停止運作兩次。行動數據、通話與 VoLTE 尚未確認正常。系統安全性修補程式停在 2020-12-05，SELinux 為寬容模式（Permissive），並使用測試金鑰簽署。不建議當作主要通訊設備或用來處理敏感資料。
+> **建議使用備用機。** 本版未插卡測試，行動數據、通話與 VoLTE 仍待確認。安全性修補程式停在 2020-12-05，SELinux 為寬容模式（Permissive），使用測試金鑰簽署。不建議用於主要通訊或處理敏感資料。
+
+## v1.1 更新
+
+- **雙揚聲器與聽筒增益**：在「設定 → 音效」開啟雙揚聲器，播放媒體時可讓聽筒與底部揚聲器一起發聲。滑桿範圍 0–124，預設 67，設為 0 可關閉聽筒。可隨時點選「恢復預設」。媒體音量提高時，系統會降低實際增益。
+- **隱藏手勢條**：在「設定 → 系統 → 手勢 → 系統導覽」選用手勢導覽，再開啟隱藏選項，同時移除底部留白。
+- **高通資料服務**：補上舊版 IMS 回呼介面，修正 CNE 讀取空卡槽訂閱資料時的當機問題。另修正 TWRP 機型判斷指令。
+- **螢幕維持 60 Hz**：使用原本的面板時序，未納入超頻實驗設定。
+
+上述功能已整合到系統，不需要 Root 或 Magisk 模組。刷機包未內建 Magisk。**124 是滑桿上限，不是建議值。** 調高至 84 以上須再次確認；過高增益可能造成破音或損壞聽筒，建議維持預設值。
 
 ## 實機測試與已知限制
 
-| 項目 | v1.0 測試結果 |
+| 項目 | OD103 測試結果 |
 | --- | --- |
-| 刷入與開機 | TWRP 3.3.1-20190801.00 安裝成功。開機動畫正常結束，Android 回報 `sys.boot_completed=1`。 |
-| 初始設定 | 可進入 Google 設定精靈與螢幕鎖定設定。尚未完成日常使用測試。 |
-| 行動網路 | `.dataservices` 曾發生 CNE 空值錯誤及 IMS 類別缺失。實際影響仍待確認。 |
-| NFC | 安裝腳本在測試用 TWRP 不支援 `=~`，未執行機型差異處理。測試機為 `standard`，不需移除 NFC 設定；`advanced1` 版本請先不要刷入。 |
-| 臉部解鎖 | 未提供 Motorola 臉部解鎖。 |
-| 其他硬體 | Wi-Fi、藍牙、相機、指紋辨識、NFC 與音訊尚未逐項驗證。 |
+| 升級與開機 | 已從未加密的 PE10 `a3b58bedd7` 透過 TWRP 3.3.1-20190801.00 保留資料升級並正常開機。v1.1 尚未另做全新安裝測試。 |
+| 音訊與導覽 | 已驗證滑桿調整、取消高增益、恢復預設、雙路輸出、停止播放後關閉聽筒及隱藏手勢條。 |
+| 行動網路 | 無 SIM 卡時 CNE 服務正常啟動。尚未驗證插卡後的通話、行動數據及 VoLTE。 |
+| 機型顯示 | DevCheck 5.40 會將代號 `odin` 誤判為 Xiaomi MIX 4；實機的製造商為 `smartisan`、型號為 `OD103`。請勿只憑代號選擇刷機包。 |
+| 其他限制 | 未提供 Motorola 臉部解鎖。Wi-Fi、藍牙、相機、指紋辨識、NFC 及其他硬體版本尚未完整驗證。 |
 
 ## 刷機前先確認
 
 - **機型與韌體：** 安裝程式會檢查裝置代號 `odin` 與數據機韌體時間戳記 `2019-06-13 09:40:23`。若檢查失敗，請停止安裝，不要移除檢查條件。
-- **復原環境：** 需已解鎖開機載入程式，並備妥相容的 TWRP。實測起點為未加密的 MoKee Android 10。
+- **復原環境：** 需已解鎖開機載入程式，並備妥相容的 TWRP。本次升級僅驗證未加密的 PE10。
 - **備份：** 全新安裝會清除應用程式、帳號和設定。請把照片、下載項目及重要資料另存到電腦，並備妥原系統的 Boot、System 與 Recovery。請勿直接使用其他人的裝置備份。
+
+## 從本專案的 PE10 升級
+
+1. 先備份資料並核對 ZIP。若先前裝過本專案的手勢條或雙揚聲器 Magisk 模組（`odin_gesture`），請先停用並重新開機，以免舊檔覆蓋新版系統元件。
+2. 進入 TWRP，選擇「安裝」，刷入 v1.1 ZIP。**保留資料升級請勿執行 Wipe 或 Format Data。** 安裝成功後重新啟動系統。
+3. 此包會更新 Boot 和 System，原有 Root 可能失效。不要刷回舊版修補過的 Boot。若安裝失敗，請保留復原紀錄，先不要清除資料。
 
 ## 全新安裝
 
@@ -40,19 +54,19 @@
 在下載資料夾開啟 PowerShell，執行：
 
 ```powershell
-Get-FileHash .\PixelExperience_odin-10.0-20261225-1409-UNOFFICIAL.zip -Algorithm SHA256
+Get-FileHash .\PixelExperience_odin-10.0-20261226-1619-UNOFFICIAL.zip -Algorithm SHA256
 ```
 
-檔案大小：940,540,542 位元組（約 897 MiB）。SHA-256：
+檔案大小：940,595,355 位元組（約 898 MiB）。SHA-256：
 
 ```text
-E5EC3E91911362670C3BBEF15F7E76199A21BB171C9E3B6DF6B52C3D084209EE
+3317BB36EEB1FAE71E70312311B4EC3B2C3028F216B1D475094C8C2B935ABA97
 ```
 
 ## 原始碼與致謝
 
 基於 [PixelExperience ten](https://github.com/PixelExperience/manifest/tree/ten)、[MoKee 裝置樹](https://github.com/MoKee/android_device_smartisan_odin/tree/mkq-mr1)、[MSM8953 共用裝置樹](https://github.com/MoKee/android_device_smartisan_msm8953-common/tree/mkq-mr1) 與 [MoKee Linux 3.18.124 核心](https://github.com/MoKee/android_kernel_smartisan_msm8953/commit/8e029b92a84269ee83eef8d4376917506dcc3c01)。感謝 AOSP、PixelExperience、MoKee、LineageOS 與 TWRP 社群。
 
-[裝置樹、核心設定與移植修補檔](source/) · [本版核心原始碼](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.0/odin-kernel-3.18.124-v1.0.tar.gz)
+[裝置樹、核心設定與移植修補檔](source/) · [核心原始碼（沿用 v1.0）](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.0/odin-kernel-3.18.124-v1.0.tar.gz)
 
 `UNOFFICIAL` 表示這是社群移植版本，並非 PixelExperience 團隊或錘子科技的官方發行版。

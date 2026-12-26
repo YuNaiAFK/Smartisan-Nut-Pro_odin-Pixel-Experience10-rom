@@ -1,0 +1,275 @@
+diff --git a/res/xml/sound_settings.xml b/res/xml/sound_settings.xml
+index d99cc00..73efe11 100644
+--- a/res/xml/sound_settings.xml
++++ b/res/xml/sound_settings.xml
+@@ -38,6 +38,19 @@
+         android:order="-180"
+         settings:controller="com.android.settings.notification.MediaVolumePreferenceController"/>
+ 
++    <androidx.preference.SwitchPreference
++        android:key="odin_dual_speaker"
++        android:title="@string/odin_dual_speaker"
++        android:summary="@string/odin_dual_speaker_summary"
++        android:persistent="false"
++        android:order="-177" />
++
++    <com.android.settings.notification.OdinGainPreference
++        android:key="odin_ear_gain"
++        android:title="@string/odin_gain"
++        android:persistent="false"
++        android:order="-176" />
++
+     <!-- Media output switcher -->
+     <Preference
+         android:key="media_output"
+diff --git a/src/com/android/settings/gestures/SystemNavigationGestureSettings.java b/src/com/android/settings/gestures/SystemNavigationGestureSettings.java
+index 9e35529..5aa9fac 100644
+--- a/src/com/android/settings/gestures/SystemNavigationGestureSettings.java
++++ b/src/com/android/settings/gestures/SystemNavigationGestureSettings.java
+@@ -40,6 +40,7 @@ import android.view.accessibility.AccessibilityManager;
+ 
+ import androidx.annotation.VisibleForTesting;
+ import androidx.preference.PreferenceScreen;
++import androidx.preference.SwitchPreference;
+ 
+ import com.android.settings.SettingsTutorialDialogWrapperActivity;
+ import com.android.settings.R;
+@@ -101,6 +102,8 @@ public class SystemNavigationGestureSettings extends RadioButtonPickerFragment {
+     private IOverlayManager mOverlayManager;
+ 
+     private VideoPreference mVideoPreference;
++    private SwitchPreference mHideHandle;
++    private static final String HIDE_HANDLE = "odin_hide_gesture_handle";
+ 
+     @Override
+     public void onAttach(Context context) {
+@@ -145,6 +148,18 @@ public class SystemNavigationGestureSettings extends RadioButtonPickerFragment {
+             screen.addPreference(pref);
+         }
+         mayCheckOnlyRadioButton();
++        mHideHandle = new SwitchPreference(getPrefContext());
++        mHideHandle.setKey(HIDE_HANDLE);
++        mHideHandle.setPersistent(false);
++        mHideHandle.setTitle(R.string.odin_hide_handle);
++        mHideHandle.setSummary(R.string.odin_hide_handle_summary);
++        mHideHandle.setChecked(Settings.Secure.getInt(
++                getContext().getContentResolver(), HIDE_HANDLE, 0) == 1);
++        mHideHandle.setVisible(KEY_SYSTEM_NAV_GESTURAL.equals(defaultKey));
++        mHideHandle.setOnPreferenceChangeListener((pref, value) ->
++                Settings.Secure.putInt(getContext().getContentResolver(),
++                        HIDE_HANDLE, (Boolean) value ? 1 : 0));
++        screen.addPreference(mHideHandle);
+     }
+ 
+     @Override
+@@ -212,6 +227,9 @@ public class SystemNavigationGestureSettings extends RadioButtonPickerFragment {
+         final Context c = getContext();
+         setCurrentSystemNavigationMode(c, mOverlayManager, key);
+         setIllustrationVideo(mVideoPreference, key);
++        if (mHideHandle != null) {
++            mHideHandle.setVisible(KEY_SYSTEM_NAV_GESTURAL.equals(key));
++        }
+         if (TextUtils.equals(KEY_SYSTEM_NAV_GESTURAL, key) && (
+                 isAnyServiceSupportAccessibilityButton() || isNavBarMagnificationEnabled())) {
+             Intent intent = new Intent(getActivity(), SettingsTutorialDialogWrapperActivity.class);
+diff --git a/src/com/android/settings/notification/SoundSettings.java b/src/com/android/settings/notification/SoundSettings.java
+index eec0fb8..474bf0d 100644
+--- a/src/com/android/settings/notification/SoundSettings.java
++++ b/src/com/android/settings/notification/SoundSettings.java
+@@ -86,6 +86,18 @@ public class SoundSettings extends DashboardFragment implements OnActivityResult
+     @Override
+     public void onCreate(Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
++        final androidx.preference.SwitchPreference dual = findPreference("odin_dual_speaker");
++        final android.content.ContentResolver resolver = getContext().getContentResolver();
++        dual.setChecked(android.provider.Settings.Secure.getInt(resolver, dual.getKey(), 0) == 1);
++        final androidx.preference.Preference gain = findPreference("odin_ear_gain");
++        gain.setVisible(dual.isChecked());
++        dual.setOnPreferenceChangeListener((pref, newValue) -> {
++            boolean enabled = (Boolean) newValue;
++            if (!android.provider.Settings.Secure.putInt(resolver, pref.getKey(),
++                    enabled ? 1 : 0)) return false;
++            gain.setVisible(enabled);
++            return true;
++        });
+         if (savedInstanceState != null) {
+             String selectedPreference = savedInstanceState.getString(SELECTED_PREFERENCE_KEY, null);
+             if (!TextUtils.isEmpty(selectedPreference)) {
+diff --git a/res/layout/odin_gain.xml b/res/layout/odin_gain.xml
+new file mode 100644
+index 0000000..3a2f417
+--- /dev/null
++++ b/res/layout/odin_gain.xml
+@@ -0,0 +1,19 @@
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent" android:layout_height="wrap_content"
++    android:orientation="vertical" android:paddingStart="72dp" android:paddingEnd="16dp"
++    android:paddingBottom="12dp">
++    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
++        android:gravity="center_vertical">
++        <TextView android:id="@android:id/title" android:layout_width="0dp"
++            android:layout_weight="1" android:layout_height="wrap_content"
++            android:textAppearance="?android:attr/textAppearanceListItem"
++            android:textColor="?android:attr/textColorPrimary"/>
++        <Button android:id="@+id/odin_reset" style="?android:attr/borderlessButtonStyle"
++            android:text="@string/odin_reset" android:textColor="?android:attr/colorAccent"
++            android:layout_width="wrap_content" android:layout_height="48dp"/>
++    </LinearLayout>
++    <SeekBar android:id="@+id/odin_slider" android:layout_width="match_parent"
++        android:layout_height="48dp" android:max="124" android:contentDescription="@string/odin_gain"/>
++    <TextView android:id="@android:id/summary" android:layout_width="match_parent"
++        android:layout_height="wrap_content" android:textAppearance="?android:attr/textAppearanceListItemSecondary"/>
++</LinearLayout>
+diff --git a/res/values-zh-rCN/odin_audio.xml b/res/values-zh-rCN/odin_audio.xml
+new file mode 100644
+index 0000000..32d84b6
+--- /dev/null
++++ b/res/values-zh-rCN/odin_audio.xml
+@@ -0,0 +1,8 @@
++<resources>
++    <string name="odin_dual_speaker">双扬声器</string>
++    <string name="odin_dual_speaker_summary">外放媒体时，听筒与底部扬声器同时发声。通话不受影响。</string>
++    <string name="odin_gain">听筒增益</string>
++    <string name="odin_reset">恢复默认</string>
++    <string name="odin_hint">0 关闭听筒，默认 67。媒体音量升高时，实际增益会降低。</string>
++    <string name="odin_high">高增益可能导致破音或损坏听筒。超过 84 时，请先将媒体音量降至 1 格。</string>
++</resources>
+diff --git a/res/values-zh-rCN/odin_navigation.xml b/res/values-zh-rCN/odin_navigation.xml
+new file mode 100644
+index 0000000..bde8c0d
+--- /dev/null
++++ b/res/values-zh-rCN/odin_navigation.xml
+@@ -0,0 +1,4 @@
++<resources>
++    <string name="odin_hide_handle">隐藏手势条</string>
++    <string name="odin_hide_handle_summary">隐藏屏幕底部的横条，不影响滑动手势。</string>
++</resources>
+diff --git a/res/values-zh-rTW/odin_audio.xml b/res/values-zh-rTW/odin_audio.xml
+new file mode 100644
+index 0000000..4818273
+--- /dev/null
++++ b/res/values-zh-rTW/odin_audio.xml
+@@ -0,0 +1,8 @@
++<resources>
++    <string name="odin_dual_speaker">雙揚聲器</string>
++    <string name="odin_dual_speaker_summary">播放媒體時，聽筒與底部揚聲器會一起發聲。不影響通話。</string>
++    <string name="odin_gain">聽筒增益</string>
++    <string name="odin_reset">恢復預設</string>
++    <string name="odin_hint">0 關閉聽筒，預設 67。媒體音量提高時，實際增益會降低。</string>
++    <string name="odin_high">高增益可能造成破音或損壞聽筒。超過 84 時，請先將媒體音量調至 1 格。</string>
++</resources>
+diff --git a/res/values-zh-rTW/odin_navigation.xml b/res/values-zh-rTW/odin_navigation.xml
+new file mode 100644
+index 0000000..7d8ed06
+--- /dev/null
++++ b/res/values-zh-rTW/odin_navigation.xml
+@@ -0,0 +1,4 @@
++<resources>
++    <string name="odin_hide_handle">隱藏手勢條</string>
++    <string name="odin_hide_handle_summary">隱藏螢幕底部的橫條，滑動手勢仍可正常使用。</string>
++</resources>
+diff --git a/res/values/odin_audio.xml b/res/values/odin_audio.xml
+new file mode 100644
+index 0000000..7b8d95d
+--- /dev/null
++++ b/res/values/odin_audio.xml
+@@ -0,0 +1,8 @@
++<resources>
++    <string name="odin_dual_speaker">Dual speakers</string>
++    <string name="odin_dual_speaker_summary">Use the earpiece with the bottom speaker for media. Calls are unchanged.</string>
++    <string name="odin_gain">Earpiece gain</string>
++    <string name="odin_reset">Reset</string>
++    <string name="odin_hint">0 mutes the earpiece. Default: 67. Gain decreases as media volume rises.</string>
++    <string name="odin_high">High gain can distort sound or damage the earpiece. Above 84, set media volume to 1 first.</string>
++</resources>
+diff --git a/res/values/odin_navigation.xml b/res/values/odin_navigation.xml
+new file mode 100644
+index 0000000..339f1b2
+--- /dev/null
++++ b/res/values/odin_navigation.xml
+@@ -0,0 +1,4 @@
++<resources>
++    <string name="odin_hide_handle">Hide gesture bar</string>
++    <string name="odin_hide_handle_summary">Hide the bottom indicator without changing swipe gestures.</string>
++</resources>
+diff --git a/src/com/android/settings/notification/OdinGainPreference.java b/src/com/android/settings/notification/OdinGainPreference.java
+new file mode 100644
+index 0000000..cd8d312
+--- /dev/null
++++ b/src/com/android/settings/notification/OdinGainPreference.java
+@@ -0,0 +1,75 @@
++package com.android.settings.notification;
++
++import android.app.AlertDialog;
++import android.content.Context;
++import android.provider.Settings;
++import android.util.AttributeSet;
++import android.widget.SeekBar;
++import android.widget.TextView;
++import androidx.preference.Preference;
++import androidx.preference.PreferenceViewHolder;
++import com.android.settings.R;
++
++public final class OdinGainPreference extends Preference {
++    private static final int DEFAULT = 67;
++    private int value;
++
++    public OdinGainPreference(Context context, AttributeSet attrs) {
++        super(context, attrs);
++        setLayoutResource(R.layout.odin_gain);
++        setSelectable(false);
++        value = Math.max(0, Math.min(124, Settings.Secure.getInt(
++                context.getContentResolver(), getKey(), DEFAULT)));
++    }
++
++    private void save(int next) {
++        if (Settings.Secure.putInt(getContext().getContentResolver(), getKey(), next)) {
++            value = next;
++        }
++        notifyChanged();
++    }
++
++    @Override public void onBindViewHolder(PreferenceViewHolder holder) {
++        super.onBindViewHolder(holder);
++        SeekBar bar = (SeekBar) holder.findViewById(R.id.odin_slider);
++        TextView title = (TextView) holder.findViewById(android.R.id.title);
++        TextView hint = (TextView) holder.findViewById(android.R.id.summary);
++        hint.setVisibility(android.view.View.VISIBLE);
++        holder.findViewById(R.id.odin_reset).setOnClickListener(v -> save(DEFAULT));
++        bar.setOnSeekBarChangeListener(null);
++        bar.setProgress(value);
++        class Listener implements SeekBar.OnSeekBarChangeListener {
++            boolean dragging;
++            void show(int n) {
++                title.setText(getTitle() + "  " + n + " / 124");
++                hint.setText(n > 84 ? R.string.odin_high : R.string.odin_hint);
++            }
++            void commit(int n) {
++                if (n == value) return;
++                if (n <= 84 || n < value) {
++                    save(n);
++                    return;
++                }
++                bar.setProgress(value);
++                new AlertDialog.Builder(getContext())
++                        .setTitle(getTitle() + "  " + n + " / 124")
++                        .setMessage(R.string.odin_high)
++                        .setNegativeButton(android.R.string.cancel, null)
++                        .setPositiveButton(android.R.string.ok, (dialog, which) -> save(n))
++                        .show();
++            }
++            @Override public void onStartTrackingTouch(SeekBar b) { dragging = true; }
++            @Override public void onStopTrackingTouch(SeekBar b) {
++                dragging = false;
++                commit(b.getProgress());
++            }
++            @Override public void onProgressChanged(SeekBar b, int n, boolean fromUser) {
++                show(n);
++                if (fromUser && !dragging) commit(n);
++            }
++        }
++        Listener listener = new Listener();
++        listener.show(value);
++        bar.setOnSeekBarChangeListener(listener);
++    }
++}
