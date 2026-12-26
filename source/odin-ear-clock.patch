@@ -1,0 +1,13 @@
+--- a/sound/soc/codecs/msm8x16-wcd.c
++++ b/sound/soc/codecs/msm8x16-wcd.c
+@@ -1990,7 +1990,9 @@
+ 	case SND_SOC_DAPM_POST_PMD:
+ 		usleep_range(CODEC_DELAY_1_MS, CODEC_DELAY_1_1_MS);
+ 		if (!(strcmp(w->name, "EAR CP"))) {
+-			snd_soc_update_bits(codec,
++			/* LINEOUT may still need the shared RX clock after EAR CP stops. */
++			if (msm8x16_wcd->rx_bias_count == 0)
++				snd_soc_update_bits(codec,
+ 					MSM8X16_WCD_A_DIGITAL_CDC_DIG_CLK_CTL,
+ 					0x80, 0x00);
+ 			if (msm8x16_wcd->boost_option != BOOST_ALWAYS) {

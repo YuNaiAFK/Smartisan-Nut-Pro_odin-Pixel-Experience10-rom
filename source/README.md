@@ -1,4 +1,4 @@
-# v1.1 編譯資料
+# v1.1 / v1.1.1 編譯資料
 
 目標：`aosp_odin-userdebug`，Android 10（QQ3A.200805.001）。以 PixelExperience/manifest 的 `ten` 分支（0555a8c3144ade1cbe53d18780fd55f420aacb07）為基礎。
 
@@ -7,6 +7,10 @@
 - v1.0 Release 中的 `odin-kernel-3.18.124-v1.0.tar.gz`：本版核心原始碼，從同一根目錄解開。核心授權請參閱核心目錄內的 COPYING。設定檔為 `mokee_odin_defconfig`，實際產生的組態見 `kernel.config`。`odin-unifdef.patch` 已套用，不必再套一次。
 - 在 frameworks/base（3227aed0f430188da0f62316e05c5f2d6cb770a7）套用 `odin-face.patch`，在 vendor/aosp（ecde6a672227da048e8b626876c88bab079defd9）套用 `odin-host.patch`。後者針對 Ubuntu 編譯主機。
 - 專有元件需自行從有權使用的韌體取得。此處未包含完整 Android 平台或可直接刷入的映像檔。
+
+## v1.1.1 音訊核心修補
+
+在 v1.1 原始碼環境中，進入 `kernel/smartisan/msm8953`，執行 `patch -p1 < /path/to/source/odin-ear-clock.patch`。返回 Android 原始碼根目錄，執行 `source build/envsetup.sh`、`lunch aosp_odin-userdebug`、`m bootimage`。輸出為 `out/target/product/odin/boot.img`。修正僅涉及 MSM8x16 音訊編解碼器，不修改面板時序。重建原版 v1.1 時請略過本步驟。
 
 ## v1.1 增量修補
 
