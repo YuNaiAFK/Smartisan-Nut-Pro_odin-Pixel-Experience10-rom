@@ -1,91 +1,152 @@
 # Pixel Experience 10 · 堅果 Pro
 
-**v1.1.1 社群正式版｜Android 10｜60 Hz｜版本號 `77ed4b3b92`**
+**v1.1.1 社群正式版** · Android 10 · 60 Hz · Linux 3.18.124 · 版本號 `77ed4b3b92`
 
-[下載 v1.1.1 完整 ROM（897 MiB）](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.1/PixelExperience_odin-10.0-20261226-1656-UNOFFICIAL.zip) · [發行說明](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/tag/v1.1.1) · [回報問題](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/issues)
+[下載完整 ROM（897 MiB）](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.1/PixelExperience_odin-10.0-20261226-1656-UNOFFICIAL.zip) · [發行說明](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/tag/v1.1.1) · [編譯指南](source/README.md) · [回報問題](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/issues)
 
-**完整 ZIP 已包含音訊修正，不必先刷 v1.1，也不必再刷 Boot 補丁。** 已安裝 v1.1 且只想修正音訊的使用者，可改用下方的 [Boot 修補檔](#boot-fix)。
+適用於第一代 Smartisan 堅果 Pro **OD103（standard）**。內建 Google 服務、雙揚聲器與手勢條設定，不需另刷 GApps，也不需要 Root。檔名中的 `UNOFFICIAL` 表示這是社群移植版，並非 PixelExperience 團隊或錘子科技的官方發行版。
 
-適用於第一代 Smartisan 堅果 Pro（`odin`），目標機型為 **OD103（standard）**。內建 Google 服務，不需另刷 GApps。其他硬體版本尚未驗證，請勿刷入堅果 Pro 2、Pro 2S、Pro 3 或同代號的小米 MIX 4。
+> [!WARNING]
+> **請先核對機型，不要只看代號 `odin`。** 小米 MIX 4 也使用這個代號，DevCheck 5.40 因此可能誤判。請確認製造商為 `smartisan`、型號為 `OD103`。其他硬體版本尚未驗證；小米 MIX 4、堅果 Pro 2、Pro 2S 與 Pro 3 均不適用。
 
-> **建議使用備用機。** 本版未插卡測試，行動數據、通話與 VoLTE 仍待確認。安全性修補程式停在 2020-12-05，SELinux 為寬容模式（Permissive），使用測試金鑰簽署。不建議用於主要通訊或處理敏感資料。
+## 該下載哪個檔案？
 
-## v1.1.1 更新
-
-播放音樂時，將聽筒增益調到 0 現在只會關閉聽筒，底部揚聲器仍能播放。核心會保留使用中的共用音訊時鐘。螢幕維持 60 Hz，並保留雙揚聲器、聽筒增益滑桿、隱藏手勢條與高通 CNE 修正。
-
-**驗證範圍：** 已在 OD103 的 v1.1 系統上使用保留 Magisk 的修正版核心，實測播放網易雲音樂時將增益從 67 調到 0，底部仍有聲音。重開機後以靜音音軌測試 0 → 67 → 0 → 45 → 0，輸出與時鐘狀態正常。v1.1.1 完整 ZIP 已解包核對核心、面板時序、系統元件與安裝腳本，尚未另行刷機驗證。
-
-## 功能與設定
-
-- **雙揚聲器與聽筒增益**：在「設定 → 音效」開啟雙揚聲器，播放媒體時可讓聽筒與底部揚聲器一起發聲。滑桿範圍 0–124，預設 67，設為 0 可關閉聽筒。可隨時點選「恢復預設」。媒體音量提高時，系統會降低實際增益。
-- **隱藏手勢條**：在「設定 → 系統 → 手勢 → 系統導覽」選用手勢導覽，再開啟隱藏選項，同時移除底部留白。
-- **高通資料服務**：補上舊版 IMS 回呼介面，修正 CNE 讀取空卡槽訂閱資料時的當機問題。另修正 TWRP 機型判斷指令。
-- **螢幕維持 60 Hz**：使用原本的面板時序，未納入超頻實驗設定。
-
-上述功能已整合到系統，不需要 Root 或 Magisk 模組。刷機包未內建 Magisk。**124 是滑桿上限，不是建議值。** 調高至 84 以上須再次確認；過高增益可能造成破音或損壞聽筒，建議維持預設值。
-
-## 實機測試與已知限制
-
-| 項目 | OD103 測試結果 |
+| 目前狀況 | 選擇與操作 |
 | --- | --- |
-| 升級與開機 | 已從未加密的 PE10 `a3b58bedd7` 透過 TWRP 3.3.1-20190801.00 保留資料升級並正常開機。此項為 v1.1 的升級紀錄。 |
-| 音訊與導覽 | 已驗證滑桿調整、取消高增益、恢復預設、雙路輸出、停止播放後關閉聽筒及隱藏手勢條。 |
-| 行動網路 | 無 SIM 卡時 CNE 服務正常啟動。尚未驗證插卡後的通話、行動數據及 VoLTE。 |
-| 機型顯示 | DevCheck 5.40 會將代號 `odin` 誤判為 Xiaomi MIX 4；實機的製造商為 `smartisan`、型號為 `OD103`。請勿只憑代號選擇刷機包。 |
-| 其他限制 | 未提供 Motorola 臉部解鎖。Wi-Fi、藍牙、相機、指紋辨識、NFC 及其他硬體版本尚未完整驗證。 |
+| 首次安裝，或從其他 ROM 轉換 | 下載 [完整 ZIP](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.1/PixelExperience_odin-10.0-20261226-1656-UNOFFICIAL.zip)，按[全新安裝](#clean)操作。 |
+| 已使用本專案的 PE10，想更新完整系統 | 下載 [完整 ZIP](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.1/PixelExperience_odin-10.0-20261226-1656-UNOFFICIAL.zip)，按[保留資料升級](#upgrade)操作。 |
+| 已使用 v1.1（`95e39da94c`），只想修正聽筒增益歸零後的無聲問題 | 可只下載 [Boot IMG（11 MiB）](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.1/PE10-odin-v1.1.1-60Hz-boot.img)，按[僅更新 Boot](#boot-fix)操作。 |
+| 已刷入 v1.1.1 完整 ZIP | 修正已內建，不需再刷 IMG。 |
 
-## 刷機前先確認
+**兩種檔案擇一即可。** 完整 ZIP 不需要先安裝 v1.1。GitHub 自動產生的 `Source code` 壓縮檔不能刷入。
 
-- **機型與韌體：** 安裝程式會檢查裝置代號 `odin` 與數據機韌體時間戳記 `2019-06-13 09:40:23`。若檢查失敗，請停止安裝，不要移除檢查條件。
-- **復原環境：** 需已解鎖開機載入程式，並備妥相容的 TWRP。過往升級僅驗證未加密的 PE10。
-- **備份：** 全新安裝會清除應用程式、帳號和設定。請把照片、下載項目及重要資料另存到電腦，並備妥原系統的 Boot、System 與 Recovery。請勿直接使用其他人的裝置備份。
+## v1.1.1 修正與內建功能
 
-## 從本專案的 PE10 升級
+舊版在關閉聽筒時，會一併關閉底部揚聲器仍在使用的音訊時鐘。新版將聽筒增益調到 **0** 時，只會關閉聽筒，底部揚聲器可繼續播放。
 
-1. 先備份資料並核對 ZIP。若先前裝過本專案的手勢條或雙揚聲器 Magisk 模組（`odin_gesture`），請先停用並重新開機，以免舊檔覆蓋新版系統元件。
-2. 進入 TWRP，選擇「安裝」，刷入 v1.1.1 完整 ZIP。**保留資料升級請勿執行 Wipe 或 Format Data。** 安裝成功後重新啟動系統。
-3. 此包會更新 Boot 和 System，原有 Root 可能失效。不要刷回舊版修補過的 Boot。若安裝失敗，請保留復原紀錄，先不要清除資料。
+| 功能 | 設定位置與用法 |
+| --- | --- |
+| 雙揚聲器 | 「設定 → 音效 → 雙揚聲器」。使用手機外放媒體時，聽筒與底部揚聲器會一起發聲。 |
+| 聽筒增益 | 開啟雙揚聲器後才會顯示滑桿。預設 **67**，範圍 0–124。放開滑桿後套用；點選「恢復預設」即可回到 67。此項不調整通話音量。 |
+| 隱藏手勢條 | 「設定 → 系統 → 手勢 → 系統導覽」。選用手勢導覽後，向下捲動並開啟「隱藏手勢條」，可一併移除底部留白。 |
+| 螢幕更新率 | 沿用原廠面板時序，固定 60 Hz。未納入曾出現顯示或觸控異常的 65 Hz 實驗設定。 |
 
-## 全新安裝
+> [!CAUTION]
+> **124 是滑桿上限，不是建議值。** 將增益調高到 85 以上時，系統會要求確認。媒體音量升高時，系統會降低實際增益，但過高增益仍可能造成破音或損壞聽筒。建議維持 67；若有雜音或發熱，請停止播放並恢復預設。
 
-1. 從本頁下載檔名以 `PixelExperience_odin` 開頭的 ZIP。GitHub 自動產生的 Source code 壓縮檔不能刷入。
-2. 比對下方 SHA-256，確認相符後，將 ZIP 原封不動複製到手機內部儲存空間。
-3. 進入 TWRP，選擇「安裝」（Install），選取 ZIP 並滑動確認。若安裝失敗，請保留復原紀錄，先不要清除資料或重新開機。
-4. 安裝成功後，回到「清除」（Wipe），使用「滑動恢復原廠設定」（Swipe to Factory Reset）。要保留內部儲存空間，**不要選 Format Data，也不要勾選 Internal Storage**。若 TWRP 無法讀取資料，請先停止操作。
-5. 選擇「重新啟動」→「系統」。首次開機可能較久。進入設定精靈後，請先測試 SIM 卡、通話和行動數據。
+## 安裝前檢查
 
-若反覆重新開機，請回到 TWRP，將 `/tmp/recovery.log` 複製到電腦，再使用自己的備份還原。回報問題時請附上機型、原系統版本、操作步驟與已移除個人資訊的紀錄。
+1. **確認環境。** 需已解鎖開機載入程式，並備妥相容的 TWRP。測試機使用 TWRP `3.3.1-20190801.00`，資料分割區未加密。若 TWRP 無法讀取資料，請先停止操作。
+2. **備份到電腦。** 除了照片、下載項目、帳號與應用程式資料，請另存自己手機的 Boot、System 和 Recovery 備份。全新安裝會清除應用程式、帳號與設定。
+3. **確認韌體。** 完整 ZIP 的安裝程式會檢查 `odin` 及數據機韌體時間戳記 `2019-06-13 09:40:23`。若檢查失敗，請勿移除檢查條件或強行刷入。
+4. **核對檔案。** 在下載資料夾開啟 PowerShell，執行所選檔案對應的指令。核對 SHA-256 相符後，再將原檔複製到手機。
 
-## 核對 v1.1.1 完整 ROM
-
-在下載資料夾開啟 PowerShell，執行：
+<details>
+<summary>完整 ROM · ZIP · 940,603,336 位元組</summary>
 
 ```powershell
 Get-FileHash .\PixelExperience_odin-10.0-20261226-1656-UNOFFICIAL.zip -Algorithm SHA256
 ```
 
-檔案大小：940,603,336 位元組（約 897 MiB）。SHA-256：
-
 ```text
 7226E0626DAA8FAED8A330D108186B66C882453C422B6DF5B6B053E6C3B49814
 ```
 
-<a id="boot-fix"></a>
+</details>
 
-## 選用：僅更新 v1.1 的 Boot
+<details>
+<summary>v1.1 專用 Boot 修補檔 · IMG · 11,539,752 位元組</summary>
 
-僅適用於本專案 v1.1（`95e39da94c`）。已刷入 v1.1.1 完整 ZIP 者請跳過。
-
-1. 備份目前的 Boot 分割區並另存到電腦。下載 [PE10-odin-v1.1.1-60Hz-boot.img](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.1/PE10-odin-v1.1.1-60Hz-boot.img)，核對 SHA-256。
-2. 進入 TWRP，選擇「安裝 → 安裝映像檔」，選取 IMG，目標只選 **Boot**，確認後重新啟動。不需清除資料。若已安裝 Magisk，直接刷入會移除原本的 Root。
-3. 若無法正常開機，請回到 TWRP 還原自己的 Boot 備份。重新刷入 v1.1 完整 ZIP 也會覆寫此修正。
-
-檔案大小：11,539,752 位元組。SHA-256：
+```powershell
+Get-FileHash .\PE10-odin-v1.1.1-60Hz-boot.img -Algorithm SHA256
+```
 
 ```text
 B17133B80552E4B47DCF8DE4FF08D18C132589E5F2E3E115B3D174B1B49BBDF4
 ```
+
+</details>
+
+## 刷入方式
+
+兩種檔案都會覆寫 Boot，原有 Root 可能失效。若曾安裝本專案早期的手勢條或雙揚聲器 Magisk 模組（`odin_gesture`），請先停用並重新開機，避免舊檔覆蓋系統元件。
+
+<a id="upgrade"></a>
+
+### 保留資料升級
+
+僅適用於本專案的 PE10。請先備份，**不要執行 Wipe 或 Format Data**。
+
+1. 在 TWRP 選擇「安裝」（Install），選取 v1.1.1 完整 ZIP，滑動確認。
+2. 確認安裝成功後，選擇「重新啟動 → 系統」。不要刷回舊版 Boot，否則會失去音訊修正。
+
+<a id="clean"></a>
+
+### 全新安裝
+
+1. 在 TWRP 選擇「安裝」（Install），選取 v1.1.1 完整 ZIP，滑動確認。
+2. **僅在安裝成功後**回到「清除」（Wipe），使用「滑動恢復原廠設定」（Swipe to Factory Reset）。若要保留內部儲存空間，請勿選擇 Format Data 或勾選 Internal Storage。
+3. 選擇「重新啟動 → 系統」，完成初始設定。首次開機可能較久。
+
+<a id="boot-fix"></a>
+
+### 僅更新 Boot
+
+限已安裝 v1.1（`95e39da94c`）的 OD103。此方式不會更新 Android 系統版本號。
+
+1. 確認已備份目前的 Boot。在 TWRP 選擇「安裝 → 安裝映像檔」（Install Image）。
+2. 選取 `PE10-odin-v1.1.1-60Hz-boot.img`，目標分割區**只選 Boot**，不要選 Recovery 或 System。
+3. 刷入成功後重新啟動，不需清除資料。若無法開機，請從 TWRP 還原自己的 Boot 備份。
+
+## 選用：Magisk、Zygisk Next 與 LSPosed
+
+公開的 ZIP 和 IMG 都不包含 Root 或下列模組。**只需要雙揚聲器或隱藏手勢條的使用者可略過本節。**
+
+以下是 OD103 在 v1.1 系統搭配音訊修正版核心的實測組合，並非 v1.1.1 完整 ZIP 的預裝環境。
+
+| 元件 | 實測版本 | 重開機後的結果 |
+| --- | --- | --- |
+| [Magisk](https://github.com/topjohnwu/Magisk/releases/tag/v31.1) | 31.1（31100） | 已授權的 Shell 可取得 Root |
+| [Zygisk Next](https://github.com/Dr-TSNG/ZygiskNext/releases/tag/v1.5.3) | 1.5.3（880） | 32 位元與 64 位元 Zygote 均已載入 |
+| [LSPosed](https://github.com/LSPosed/LSPosed/releases/tag/v2.2.3) | 2.2.3（7982） | API 102，已連線至系統服務，未啟用其他 Xposed 模組 |
+
+若要使用這組配置，先確認 Magisk 已正常運作。請使用與目前系統相符的 Boot，不要套用其他手機的 Root 映像檔。
+
+1. 在 Magisk 設定中**關閉內建 Zygisk**。若剛變更設定，請先重新開機。
+2. 在「Magisk → 模組 → 從本機安裝」依序選取 Zygisk Next 和 LSPosed 的 Release ZIP，安裝完成後重新開機。
+3. 在「Magisk → 模組 → LSPosed」點選操作按鈕開啟管理員。若未啟用，先查看 Zygisk Next 的模組狀態，確認兩個 Zygote 都已載入。
+
+<details>
+<summary>使用 ADB 檢查實測環境（需授權 Shell 取得 Root）</summary>
+
+```powershell
+adb shell su -c id
+adb shell 'su -c "/data/adb/modules/zygisk_lsposed/lspctl status"'
+```
+
+第一行應顯示 `uid=0(root)`。LSPosed 2.2.3 的狀態應包含 `System server: connected` 和 `Safe mode: no`。即使顯示 0 個已啟用模組，框架仍可正常運作。
+
+</details>
+
+## 驗證範圍與已知限制
+
+| 項目 | 測試結果 |
+| --- | --- |
+| v1.1.1 完整 ZIP | 已解包核對修正版核心、60 Hz 面板時序、系統元件與安裝腳本。包內 Boot 與另附的 IMG 相同，尚未單獨刷入完整 ZIP 驗證。 |
+| v1.1 升級 | OD103 從未加密的 PE10 `a3b58bedd7` 保留資料升級至 `95e39da94c`，可正常開機。 |
+| 音訊修正 | 在 v1.1 搭配保留 Magisk 的修正版核心播放網易雲音樂，增益從 67 調至 0 後底部仍有聲音。重開機後以靜音音軌測試 0 → 67 → 0 → 45 → 0，輸出與時鐘狀態正常。 |
+| 系統設定 | 已驗證增益調整、取消高增益、恢復預設、停止播放後關閉聽筒，以及隱藏手勢條與底部留白。 |
+| 行動網路 | 已修正高通 CNE 的舊版 IMS 回呼及空卡槽錯誤。無 SIM 卡時服務可正常啟動，行動數據、通話與 VoLTE 尚待插卡測試。 |
+| 其他功能 | 未提供 Motorola 臉部解鎖。Wi-Fi、藍牙、相機、指紋辨識及 NFC 尚未完整驗證。 |
+
+> **建議使用備用機。** 安全性修補程式停在 2020-12-05，SELinux 為寬容模式（Permissive），系統使用測試金鑰簽署。不建議作為主要通訊設備或用來處理敏感資料。
+
+## 疑難排解與回報
+
+- **安裝失敗**：先不要清除資料或重新開機。在 TWRP 中連接電腦，執行 `adb pull /tmp/recovery.log` 保存紀錄。
+- **反覆重新開機**：回到 TWRP，使用先前備份還原。若只有刷入 Boot，優先還原自己的 Boot 備份。
+- **增益歸零後底部仍無聲**：確認已安裝 v1.1.1 ZIP 或對應的修正版 Boot，並確認舊版 `odin_gesture` 模組已停用。若仍能重現，請記錄播放程式、媒體音量、調整前後的增益及是否剛切歌。
+- **[提交問題](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/issues/new)**：附上機型、版本號、安裝方式、重現步驟及預期與實際結果。貼出紀錄前請移除序號、帳號、電話號碼等個人資訊。
 
 ## 原始碼與致謝
 
