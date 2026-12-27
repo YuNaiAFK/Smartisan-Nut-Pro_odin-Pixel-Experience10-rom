@@ -1,4 +1,4 @@
-# v1.1 / v1.1.1 編譯資料
+# v1.1 至 v1.1.2 編譯資料
 
 目標：`aosp_odin-userdebug`，Android 10（QQ3A.200805.001）。以 PixelExperience/manifest 的 `ten` 分支（0555a8c3144ade1cbe53d18780fd55f420aacb07）為基礎。
 
@@ -7,6 +7,12 @@
 - v1.0 Release 中的 `odin-kernel-3.18.124-v1.0.tar.gz`：本版核心原始碼，從同一根目錄解開。核心授權請參閱核心目錄內的 COPYING。設定檔為 `mokee_odin_defconfig`，實際產生的組態見 `kernel.config`。`odin-unifdef.patch` 已套用，不必再套一次。
 - 在 frameworks/base（3227aed0f430188da0f62316e05c5f2d6cb770a7）套用 `odin-face.patch`，在 vendor/aosp（ecde6a672227da048e8b626876c88bab079defd9）套用 `odin-host.patch`。後者針對 Ubuntu 編譯主機。
 - 專有元件需自行從有權使用的韌體取得。此處未包含完整 Android 平台或可直接刷入的映像檔。
+
+## v1.1.2 手勢導覽修正
+
+重建 v1.1.2 時，先套用下方 v1.1 增量修補及 v1.1.1 核心修補，再於 `frameworks/base` 執行 `git apply /path/to/source/odin-gesture-inset.patch`。此修補依賴 `odin-systemui-ims.patch`，僅修改 SystemUI 的 NavigationModeController。返回 Android 原始碼根目錄編譯完整 ROM，單獨編譯 Boot 不會包含這項變更。
+
+在 `build/make`（`e9c47cbb1bdd56b81927acf26bb9dfcf9c9d8cb3`）套用 `git apply /path/to/source/odin-banner.patch`，讓 odin 的 TWRP 安裝畫面顯示 `by YuNaiAFK`。其他裝置沿用上游署名。
 
 ## v1.1.1 音訊核心修補
 

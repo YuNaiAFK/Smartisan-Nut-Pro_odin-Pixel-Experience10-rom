@@ -1,0 +1,53 @@
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/NavigationModeController.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/NavigationModeController.java
+@@ -93,6 +93,11 @@
+         @Override
+         public void onReceive(Context context, Intent intent) {
+             switch (intent.getAction()) {
++                case Intent.ACTION_BOOT_COMPLETED:
++                    if (getSendingUserId() != UserHandle.USER_SYSTEM) break;
++                    syncGestureEdge(mCurrentUserContext, getCurrentInteractionMode(
++                            mCurrentUserContext), true);
++                    break;
+                 case ACTION_OVERLAY_CHANGED:
+                     if (DEBUG) {
+                         Log.d(TAG, "ACTION_OVERLAY_CHANGED");
+@@ -155,6 +160,8 @@
+         mDeviceProvisionedController = deviceProvisionedController;
+         mDeviceProvisionedController.addCallback(mDeviceProvisionedCallback);
+ 
++        mContext.registerReceiverAsUser(mReceiver, UserHandle.ALL,
++                new IntentFilter(Intent.ACTION_BOOT_COMPLETED), null, null);
+         IntentFilter overlayFilter = new IntentFilter(ACTION_OVERLAY_CHANGED);
+         overlayFilter.addDataScheme("package");
+         overlayFilter.addDataSchemeSpecificPart("android", PatternMatcher.PATTERN_LITERAL);
+@@ -271,6 +278,10 @@
+ 
+     // Keep the swipe frame intact; only the inset reported to apps changes.
+     private void syncGestureEdge(Context context, int mode) {
++        syncGestureEdge(context, mode, false);
++    }
++
++    private void syncGestureEdge(Context context, int mode, boolean afterBoot) {
+         mUiOffloadThread.submit(() -> {
+             final int user = context.getUserId();
+             final String pkg = "local.odin.gesture.edge";
+@@ -279,7 +290,17 @@
+                             "odin_hide_gesture_handle", 0, user) == 1;
+             try {
+                 android.content.om.OverlayInfo info = mOverlayManager.getOverlayInfo(pkg, user);
+-                if (info == null || info.isEnabled() == hide) return;
++                if (info == null) return;
++                if (info.isEnabled() == hide) {
++                    if (!afterBoot || !hide) return;
++                    // DisplayPolicy can cache the stock navbar before overlays load.
++                    // Only invalidate a stale inset once, never on overlay broadcasts.
++                    android.graphics.Rect insets = new android.graphics.Rect();
++                    android.view.WindowManagerGlobal.getWindowManagerService()
++                            .getStableInsets(android.view.Display.DEFAULT_DISPLAY, insets);
++                    if (insets.bottom == 0) return;
++                    mOverlayManager.setEnabled(pkg, false, user);
++                }
+                 if (hide) mOverlayManager.setHighestPriority(pkg, user);
+                 mOverlayManager.setEnabled(pkg, hide, user);
+             } catch (RemoteException | SecurityException e) {

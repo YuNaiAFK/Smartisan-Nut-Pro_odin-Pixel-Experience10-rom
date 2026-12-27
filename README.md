@@ -1,8 +1,8 @@
 # Pixel Experience 10 · 堅果 Pro
 
-**v1.1.1 社群正式版** · Android 10 · 60 Hz · Linux 3.18.124 · 版本號 `77ed4b3b92`
+**v1.1.2 社群正式版** · Android 10 · 60 Hz · Linux 3.18.124 · 版本號 `176715c389`
 
-[下載完整 ROM（897 MiB）](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.1/PixelExperience_odin-10.0-20261226-1656-UNOFFICIAL.zip) · [發行說明](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/tag/v1.1.1) · [編譯指南](source/README.md) · [回報問題](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/issues)
+[下載完整 ROM（897 MiB）](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.2/PixelExperience_odin-10.0-20261227-0640-UNOFFICIAL-YuNaiAFK.zip) · [發行說明](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/tag/v1.1.2) · [編譯指南](source/README.md) · [回報問題](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/issues)
 
 適用於第一代 Smartisan 堅果 Pro **OD103（standard）**。內建 Google 服務、雙揚聲器與手勢條設定，不需另刷 GApps，也不需要 Root。檔名中的 `UNOFFICIAL` 表示這是社群移植版，並非 PixelExperience 團隊或錘子科技的官方發行版。
 
@@ -13,16 +13,18 @@
 
 | 目前狀況 | 選擇與操作 |
 | --- | --- |
-| 首次安裝，或從其他 ROM 轉換 | 下載 [完整 ZIP](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.1/PixelExperience_odin-10.0-20261226-1656-UNOFFICIAL.zip)，按[全新安裝](#clean)操作。 |
-| 已使用本專案的 PE10，想更新完整系統 | 下載 [完整 ZIP](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.1/PixelExperience_odin-10.0-20261226-1656-UNOFFICIAL.zip)，按[保留資料升級](#upgrade)操作。 |
+| 首次安裝，或從其他 ROM 轉換 | 下載 [完整 ZIP](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.2/PixelExperience_odin-10.0-20261227-0640-UNOFFICIAL-YuNaiAFK.zip)，按[全新安裝](#clean)操作。 |
+| 已使用本專案的 PE10，想更新完整系統 | 下載 [完整 ZIP](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.2/PixelExperience_odin-10.0-20261227-0640-UNOFFICIAL-YuNaiAFK.zip)，按[保留資料升級](#upgrade)操作。 |
 | 已使用 v1.1（`95e39da94c`），只想修正聽筒增益歸零後的無聲問題 | 可只下載 [Boot IMG（11 MiB）](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.1/PE10-odin-v1.1.1-60Hz-boot.img)，按[僅更新 Boot](#boot-fix)操作。 |
-| 已刷入 v1.1.1 完整 ZIP | 修正已內建，不需再刷 IMG。 |
+| 已使用 v1.1.1，重開機後手勢條下方又出現留白 | 保留資料升級至 v1.1.2。這次修正位於 SystemUI，單刷 Boot 無效。 |
 
-**兩種檔案擇一即可。** 完整 ZIP 不需要先安裝 v1.1。GitHub 自動產生的 `Source code` 壓縮檔不能刷入。
+**v1.1.2 只提供完整 ZIP**，已包含 v1.1.1 的音訊修正。上表的舊版 Boot 僅供留在 v1.1 的使用者選用。GitHub 自動產生的 `Source code` 壓縮檔不能刷入。
 
-## v1.1.1 修正與內建功能
+## v1.1.2 修正與內建功能
 
-舊版在關閉聽筒時，會一併關閉底部揚聲器仍在使用的音訊時鐘。新版將聽筒增益調到 **0** 時，只會關閉聽筒，底部揚聲器可繼續播放。
+修正隱藏手勢條後，重開機又出現底部留白的問題。若開機時已啟用手勢導覽及隱藏選項，但系統仍保留導覽列高度，SystemUI 會重新套用設定。不需要 Root 或開機指令稿。TWRP 安裝畫面會顯示 `by YuNaiAFK`。
+
+v1.1 在關閉聽筒時，會一併關閉底部揚聲器仍在使用的音訊時鐘。新版將聽筒增益調到 **0** 時，只會關閉聽筒，底部揚聲器可繼續播放。
 
 | 功能 | 設定位置與用法 |
 | --- | --- |
@@ -42,14 +44,14 @@
 4. **核對檔案。** 在下載資料夾開啟 PowerShell，執行所選檔案對應的指令。核對 SHA-256 相符後，再將原檔複製到手機。
 
 <details>
-<summary>完整 ROM · ZIP · 940,603,336 位元組</summary>
+<summary>完整 ROM · ZIP · 940,563,031 位元組</summary>
 
 ```powershell
-Get-FileHash .\PixelExperience_odin-10.0-20261226-1656-UNOFFICIAL.zip -Algorithm SHA256
+Get-FileHash .\PixelExperience_odin-10.0-20261227-0640-UNOFFICIAL-YuNaiAFK.zip -Algorithm SHA256
 ```
 
 ```text
-7226E0626DAA8FAED8A330D108186B66C882453C422B6DF5B6B053E6C3B49814
+46B67386426F0F4C3C35015CE32C71451B869032FC235A926A136B36073180E3
 ```
 
 </details>
@@ -77,14 +79,14 @@ B17133B80552E4B47DCF8DE4FF08D18C132589E5F2E3E115B3D174B1B49BBDF4
 
 僅適用於本專案的 PE10。請先備份，**不要執行 Wipe 或 Format Data**。
 
-1. 在 TWRP 選擇「安裝」（Install），選取 v1.1.1 完整 ZIP，滑動確認。
+1. 在 TWRP 選擇「安裝」（Install），選取 v1.1.2 完整 ZIP，滑動確認。
 2. 確認安裝成功後，選擇「重新啟動 → 系統」。不要刷回舊版 Boot，否則會失去音訊修正。
 
 <a id="clean"></a>
 
 ### 全新安裝
 
-1. 在 TWRP 選擇「安裝」（Install），選取 v1.1.1 完整 ZIP，滑動確認。
+1. 在 TWRP 選擇「安裝」（Install），選取 v1.1.2 完整 ZIP，滑動確認。
 2. **僅在安裝成功後**回到「清除」（Wipe），使用「滑動恢復原廠設定」（Swipe to Factory Reset）。若要保留內部儲存空間，請勿選擇 Format Data 或勾選 Internal Storage。
 3. 選擇「重新啟動 → 系統」，完成初始設定。首次開機可能較久。
 
@@ -102,7 +104,7 @@ B17133B80552E4B47DCF8DE4FF08D18C132589E5F2E3E115B3D174B1B49BBDF4
 
 公開的 ZIP 和 IMG 都不包含 Root 或下列模組。**只需要雙揚聲器或隱藏手勢條的使用者可略過本節。**
 
-以下是 OD103 在 v1.1 系統搭配音訊修正版核心的實測組合，並非 v1.1.1 完整 ZIP 的預裝環境。
+以下是 OD103 在 v1.1 系統搭配音訊修正版核心的實測組合，並非完整 ZIP 的預裝環境。
 
 | 元件 | 實測版本 | 重開機後的結果 |
 | --- | --- | --- |
@@ -132,7 +134,7 @@ adb shell 'su -c "/data/adb/modules/zygisk_lsposed/lspctl status"'
 
 | 項目 | 測試結果 |
 | --- | --- |
-| v1.1.1 完整 ZIP | 已解包核對修正版核心、60 Hz 面板時序、系統元件與安裝腳本。包內 Boot 與另附的 IMG 相同，尚未單獨刷入完整 ZIP 驗證。 |
+| v1.1.2 完整 ZIP | OD103 從 `95e39da94c` 保留資料升級至 `176715c389`。停用臨時指令稿後，實測隱藏時底部預留 0 px、顯示時 40 px，再次隱藏並重開機後仍為 0 px。 |
 | v1.1 升級 | OD103 從未加密的 PE10 `a3b58bedd7` 保留資料升級至 `95e39da94c`，可正常開機。 |
 | 音訊修正 | 在 v1.1 搭配保留 Magisk 的修正版核心播放網易雲音樂，增益從 67 調至 0 後底部仍有聲音。重開機後以靜音音軌測試 0 → 67 → 0 → 45 → 0，輸出與時鐘狀態正常。 |
 | 系統設定 | 已驗證增益調整、取消高增益、恢復預設、停止播放後關閉聽筒，以及隱藏手勢條與底部留白。 |
@@ -145,12 +147,12 @@ adb shell 'su -c "/data/adb/modules/zygisk_lsposed/lspctl status"'
 
 - **安裝失敗**：先不要清除資料或重新開機。在 TWRP 中連接電腦，執行 `adb pull /tmp/recovery.log` 保存紀錄。
 - **反覆重新開機**：回到 TWRP，使用先前備份還原。若只有刷入 Boot，優先還原自己的 Boot 備份。
-- **增益歸零後底部仍無聲**：確認已安裝 v1.1.1 ZIP 或對應的修正版 Boot，並確認舊版 `odin_gesture` 模組已停用。若仍能重現，請記錄播放程式、媒體音量、調整前後的增益及是否剛切歌。
+- **增益歸零後底部仍無聲**：確認已安裝 v1.1.1 以上的完整 ZIP 或對應的修正版 Boot，並確認舊版 `odin_gesture` 模組已停用。若仍能重現，請記錄播放程式、媒體音量、調整前後的增益及是否剛切歌。
 - **[提交問題](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/issues/new)**：附上機型、版本號、安裝方式、重現步驟及預期與實際結果。貼出紀錄前請移除序號、帳號、電話號碼等個人資訊。
 
 ## 原始碼與致謝
 
-基於 [PixelExperience ten](https://github.com/PixelExperience/manifest/tree/ten)、[MoKee 裝置樹](https://github.com/MoKee/android_device_smartisan_odin/tree/mkq-mr1)、[MSM8953 共用裝置樹](https://github.com/MoKee/android_device_smartisan_msm8953-common/tree/mkq-mr1) 與 [MoKee Linux 3.18.124 核心](https://github.com/MoKee/android_kernel_smartisan_msm8953/commit/8e029b92a84269ee83eef8d4376917506dcc3c01)。感謝 AOSP、PixelExperience、MoKee、LineageOS 與 TWRP 社群。
+本機型由 YuNaiAFK 移植與打包。感謝 jhenrique09 與 PixelExperience 團隊。基於 [PixelExperience ten](https://github.com/PixelExperience/manifest/tree/ten)、[MoKee 裝置樹](https://github.com/MoKee/android_device_smartisan_odin/tree/mkq-mr1)、[MSM8953 共用裝置樹](https://github.com/MoKee/android_device_smartisan_msm8953-common/tree/mkq-mr1) 與 [MoKee Linux 3.18.124 核心](https://github.com/MoKee/android_kernel_smartisan_msm8953/commit/8e029b92a84269ee83eef8d4376917506dcc3c01)。感謝 AOSP、PixelExperience、MoKee、LineageOS 與 TWRP 社群。
 
 [裝置樹、核心設定與移植修補檔](source/) · [核心原始碼（基底）](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.0/odin-kernel-3.18.124-v1.0.tar.gz)
 
