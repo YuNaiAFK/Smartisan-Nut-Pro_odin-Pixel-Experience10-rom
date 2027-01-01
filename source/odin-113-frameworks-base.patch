@@ -1,0 +1,143 @@
+--- a/core/java/android/content/pm/IPackageManager.aidl
++++ b/core/java/android/content/pm/IPackageManager.aidl
+@@ -775,4 +775,7 @@
+     void notifyPackagesReplacedReceived(in String[] packages);
+ 
+     List<SplitPermissionInfoParcelable> getSplitPermissions();
++
++    // Read the carrier allowlists from system_server, not the phone process.
++    PersistableBundle getPreinstalledCarrierConfig();
+ }
+--- a/services/core/java/com/android/server/om/IdmapDaemon.java
++++ b/services/core/java/com/android/server/om/IdmapDaemon.java
+@@ -134,13 +134,18 @@
+     }
+ 
+     private static void stopIdmapService() {
+-        SystemProperties.set("ctl.stop", IDMAP_DAEMON);
++        // init may already be shutting down when the idle timer expires.
++        try {
++            SystemProperties.set("ctl.stop", IDMAP_DAEMON);
++        } catch (RuntimeException e) {
++            Slog.w(TAG, "Could not stop idle idmap2d; dropping cached binder", e);
++        }
+     }
+ 
+     private Connection connect() throws Exception {
+         synchronized (IDMAP_TOKEN) {
+             FgThread.getHandler().removeCallbacksAndMessages(IDMAP_TOKEN);
+-            if (mService != null) {
++            if (mService != null && mService.asBinder().isBinderAlive()) {
+                 // Not enough time has passed to stop the idmap service. Reuse the existing
+                 // interface.
+                 return new Connection();
+--- a/services/core/java/com/android/server/pm/PackageManagerService.java
++++ b/services/core/java/com/android/server/pm/PackageManagerService.java
+@@ -2133,6 +2133,19 @@
+     }
+ 
+     @Override
++    public android.os.PersistableBundle getPreinstalledCarrierConfig() {
++        enforceSystemOrPhoneCaller("getPreinstalledCarrierConfig");
++        SystemConfig config = SystemConfig.getInstance();
++        android.os.PersistableBundle result = new android.os.PersistableBundle();
++        // The empty key cannot be a package name.
++        result.putStringArray("", config.getDisabledUntilUsedPreinstalledCarrierApps()
++                .toArray(new String[0]));
++        config.getDisabledUntilUsedPreinstalledCarrierAssociatedApps().forEach(
++                (pkg, apps) -> result.putStringArray(pkg, apps.toArray(new String[0])));
++        return result;
++    }
++
++    @Override
+     public List<SplitPermissionInfoParcelable> getSplitPermissions() {
+         return PermissionManager.splitPermissionInfoListToParcelableList(
+                 SystemConfig.getInstance().getSplitPermissions());
+--- a/services/core/java/com/android/server/trust/TrustManagerService.java
++++ b/services/core/java/com/android/server/trust/TrustManagerService.java
+@@ -1466,7 +1466,7 @@
+ 
+         private int getUserId(Intent intent) {
+             int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, -100);
+-            if (userId > 0) {
++            if (userId >= 0) {
+                 return userId;
+             } else {
+                 Slog.wtf(TAG, "EXTRA_USER_HANDLE missing or invalid, value=" + userId);
+--- a/telephony/java/com/android/internal/telephony/CarrierAppUtils.java
++++ b/telephony/java/com/android/internal/telephony/CarrierAppUtils.java
+@@ -43,6 +43,28 @@
+  * @hide
+  */
+ public final class CarrierAppUtils {
++    private static final class CarrierLists {
++        final ArraySet<String> apps = new ArraySet<>();
++        final ArrayMap<String, List<String>> associated = new ArrayMap<>();
++    }
++
++    private static CarrierLists readCarrierLists(IPackageManager pm) {
++        try {
++            android.os.PersistableBundle config = pm.getPreinstalledCarrierConfig();
++            CarrierLists lists = new CarrierLists();
++            java.util.Collections.addAll(lists.apps, config.getStringArray(""));
++            for (String name : config.keySet()) {
++                if (!name.isEmpty()) {
++                    lists.associated.put(name, java.util.Arrays.asList(config.getStringArray(name)));
++                }
++            }
++            return lists;
++        } catch (RemoteException e) {
++            Slog.w(TAG, "Could not read preinstalled carrier configuration", e);
++            return null;
++        }
++    }
++
+     private static final String TAG = "CarrierAppUtils";
+ 
+     private static final boolean DEBUG = false; // STOPSHIP if true
+@@ -79,11 +101,11 @@
+         if (DEBUG) {
+             Slog.d(TAG, "disableCarrierAppsUntilPrivileged");
+         }
+-        SystemConfig config = SystemConfig.getInstance();
+-        ArraySet<String> systemCarrierAppsDisabledUntilUsed =
+-                config.getDisabledUntilUsedPreinstalledCarrierApps();
++        CarrierLists lists = readCarrierLists(packageManager);
++        if (lists == null) return;
++        ArraySet<String> systemCarrierAppsDisabledUntilUsed = lists.apps;
+         ArrayMap<String, List<String>> systemCarrierAssociatedAppsDisabledUntilUsed =
+-                config.getDisabledUntilUsedPreinstalledCarrierAssociatedApps();
++                lists.associated;
+         disableCarrierAppsUntilPrivileged(callingPackage, packageManager, telephonyManager,
+                 contentResolver, userId, systemCarrierAppsDisabledUntilUsed,
+                 systemCarrierAssociatedAppsDisabledUntilUsed);
+@@ -105,13 +127,11 @@
+         if (DEBUG) {
+             Slog.d(TAG, "disableCarrierAppsUntilPrivileged");
+         }
+-        SystemConfig config = SystemConfig.getInstance();
+-        ArraySet<String> systemCarrierAppsDisabledUntilUsed =
+-                config.getDisabledUntilUsedPreinstalledCarrierApps();
+-
+-
++        CarrierLists lists = readCarrierLists(packageManager);
++        if (lists == null) return;
++        ArraySet<String> systemCarrierAppsDisabledUntilUsed = lists.apps;
+         ArrayMap<String, List<String>> systemCarrierAssociatedAppsDisabledUntilUsed =
+-                config.getDisabledUntilUsedPreinstalledCarrierAssociatedApps();
++                lists.associated;
+         disableCarrierAppsUntilPrivileged(callingPackage, packageManager,
+                 null /* telephonyManager */, contentResolver, userId,
+                 systemCarrierAppsDisabledUntilUsed, systemCarrierAssociatedAppsDisabledUntilUsed);
+@@ -314,8 +334,9 @@
+      */
+     public static List<ApplicationInfo> getDefaultCarrierAppCandidates(
+             IPackageManager packageManager, int userId) {
+-        ArraySet<String> systemCarrierAppsDisabledUntilUsed =
+-                SystemConfig.getInstance().getDisabledUntilUsedPreinstalledCarrierApps();
++        CarrierLists lists = readCarrierLists(packageManager);
++        if (lists == null) return null;
++        ArraySet<String> systemCarrierAppsDisabledUntilUsed = lists.apps;
+         return getDefaultCarrierAppCandidatesHelper(packageManager, userId,
+                 systemCarrierAppsDisabledUntilUsed);
+     }

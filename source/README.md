@@ -1,4 +1,4 @@
-# v1.1 至 v1.1.2 編譯資料
+# v1.1 至 v1.1.3 編譯資料
 
 目標：`aosp_odin-userdebug`，Android 10（QQ3A.200805.001）。以 PixelExperience/manifest 的 `ten` 分支（0555a8c3144ade1cbe53d18780fd55f420aacb07）為基礎。
 
@@ -7,6 +7,22 @@
 - v1.0 Release 中的 `odin-kernel-3.18.124-v1.0.tar.gz`：本版核心原始碼，從同一根目錄解開。核心授權請參閱核心目錄內的 COPYING。設定檔為 `mokee_odin_defconfig`，實際產生的組態見 `kernel.config`。`odin-unifdef.patch` 已套用，不必再套一次。
 - 在 frameworks/base（3227aed0f430188da0f62316e05c5f2d6cb770a7）套用 `odin-face.patch`，在 vendor/aosp（ecde6a672227da048e8b626876c88bab079defd9）套用 `odin-host.patch`。後者針對 Ubuntu 編譯主機。
 - 專有元件需自行從有權使用的韌體取得。此處未包含完整 Android 平台或可直接刷入的映像檔。
+
+## v1.1.3 相機、開機與系統服務修正
+
+完成下方 v1.1 至 v1.1.2 的原始碼設定後，在 Android 原始碼根目錄執行以下指令。將第一行改成本儲存庫的 `source` 絕對路徑。裝置樹壓縮檔仍為基底，請套用增量修補一次。
+
+```bash
+PATCHES=/path/to/source
+git apply "$PATCHES/odin-113-device.patch"
+git -C frameworks/base apply "$PATCHES/odin-113-frameworks-base.patch"
+git -C frameworks/av apply "$PATCHES/odin-113-frameworks-av.patch"
+source build/envsetup.sh
+lunch aosp_odin-userdebug
+m bacon
+```
+
+裝置樹修補包含相機 HAL、fstab 與 ppd 關機順序。`frameworks/base` 修補包含套件管理員與電話服務共用的 Binder 介面，須一起編譯；`frameworks/av` 以 `94ed05622d13278f20ba3d5a4306f81cde607fe8` 為基底，補上 VNDK-lite 的圖形函式庫搜尋路徑。單刷 Boot 不會更新這些元件。
 
 ## v1.1.2 手勢導覽修正
 

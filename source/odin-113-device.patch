@@ -1,0 +1,303 @@
+--- a/device/smartisan/msm8953-common/init/vendor/etc/fstab.qcom
++++ b/device/smartisan/msm8953-common/init/vendor/etc/fstab.qcom
+@@ -38,7 +38,7 @@
+ /dev/block/bootdevice/by-name/misc        /misc           emmc    defaults                                          defaults
+ /dev/block/bootdevice/by-name/cache       /cache          ext4    noatime,nosuid,nodev,barrier=1                    wait
+ /dev/block/bootdevice/by-name/modem       /vendor/firmware_mnt  vfat  ro,shortname=lower,uid=1000,gid=1000,dmask=227,fmask=337,context=u:object_r:firmware_file:s0    wait
+-/dev/block/bootdevice/by-name/bluetooth   /vendor/bt_firmware   vfat  ro,shortname=lower,uid=1002,gid=3002,dmask=227,fmask=337,context=u:object_r:bt_firmware_file:s0 wait
++/dev/block/bootdevice/by-name/bluetooth   /vendor/bt_firmware   vfat  ro,shortname=lower,uid=1002,gid=3002,dmask=227,fmask=337,context=u:object_r:bt_firmware_file:s0 nofail
+ /dev/block/bootdevice/by-name/dsp         /vendor/dsp           ext4  ro,nosuid,nodev,barrier=1                     wait
+ /dev/block/bootdevice/by-name/persist     /mnt/vendor/persist   ext4  noatime,nosuid,nodev,barrier=1                wait,check
+ 
+--- a/device/smartisan/msm8953-common/init/vendor/etc/init/hw/init.target.rc
++++ b/device/smartisan/msm8953-common/init/vendor/etc/init/hw/init.target.rc
+@@ -270,6 +270,9 @@
+     socket pps stream 0660 system system
+     group system graphics
+ 
++on shutdown
++    stop ppd
++
+ on property:init.svc.surfaceflinger=stopped
+     stop ppd
+ 
+@@ -337,6 +340,7 @@
+     start vendor.per_proxy
+ 
+ on property:sys.shutdown.requested=*
++    stop ppd
+     stop vendor.per_proxy
+     stop vendor.ims_rtp_daemon
+ 
+--- a/device/smartisan/odin/camera/QCamera2/HAL/QCamera2HWI.cpp
++++ b/device/smartisan/odin/camera/QCamera2/HAL/QCamera2HWI.cpp
+@@ -2730,7 +2730,7 @@
+     case CAM_STREAM_TYPE_PREVIEW:
+         {
+             if (isNoDisplayMode()) {
+-                mem = new QCameraStreamMemory(mGetMemory,
++                mem = new QCameraStreamMemory(mGetMemory, mCallbackCookie,
+                         bCachedMem,
+                         (bPoolMem) ? &m_memoryPool : NULL,
+                         stream_type);
+@@ -2738,7 +2738,7 @@
+                 cam_dimension_t dim;
+                 int minFPS, maxFPS;
+                 QCameraGrallocMemory *grallocMemory =
+-                    new QCameraGrallocMemory(mGetMemory);
++                    new QCameraGrallocMemory(mGetMemory, mCallbackCookie);
+ 
+                 mParameters.getStreamDimension(stream_type, dim);
+                 /* we are interested only in maxfps here */
+@@ -2774,12 +2774,12 @@
+     case CAM_STREAM_TYPE_POSTVIEW:
+         {
+             if (isNoDisplayMode() || isPreviewRestartEnabled()) {
+-                mem = new QCameraStreamMemory(mGetMemory, bCachedMem);
++                mem = new QCameraStreamMemory(mGetMemory, mCallbackCookie, bCachedMem);
+             } else {
+                 cam_dimension_t dim;
+                 int minFPS, maxFPS;
+                 QCameraGrallocMemory *grallocMemory =
+-                        new QCameraGrallocMemory(mGetMemory);
++                        new QCameraGrallocMemory(mGetMemory, mCallbackCookie);
+ 
+                 mParameters.getStreamDimension(stream_type, dim);
+                 /* we are interested only in maxfps here */
+@@ -2797,7 +2797,7 @@
+     case CAM_STREAM_TYPE_SNAPSHOT:
+     case CAM_STREAM_TYPE_RAW:
+     case CAM_STREAM_TYPE_OFFLINE_PROC:
+-        mem = new QCameraStreamMemory(mGetMemory,
++        mem = new QCameraStreamMemory(mGetMemory, mCallbackCookie,
+                 bCachedMem,
+                 (bPoolMem) ? &m_memoryPool : NULL,
+                 stream_type);
+@@ -2839,7 +2839,7 @@
+             QCameraVideoMemory *videoMemory = NULL;
+             if (mParameters.getVideoBatchSize()) {
+                 videoMemory = new QCameraVideoMemory(
+-                        mGetMemory, FALSE, QCAMERA_MEM_TYPE_BATCH);
++                        mGetMemory, mCallbackCookie, FALSE, QCAMERA_MEM_TYPE_BATCH);
+                 if (videoMemory == NULL) {
+                     LOGE("Out of memory for video batching obj");
+                     return NULL;
+@@ -2858,7 +2858,7 @@
+                 }
+             } else {
+                 videoMemory =
+-                        new QCameraVideoMemory(mGetMemory, bCachedMem);
++                        new QCameraVideoMemory(mGetMemory, mCallbackCookie, bCachedMem);
+                 if (videoMemory == NULL) {
+                     LOGE("Out of memory for video obj");
+                     return NULL;
+@@ -2876,7 +2876,7 @@
+         }
+         break;
+     case CAM_STREAM_TYPE_CALLBACK:
+-        mem = new QCameraStreamMemory(mGetMemory,
++        mem = new QCameraStreamMemory(mGetMemory, mCallbackCookie,
+                 bCachedMem,
+                 (bPoolMem) ? &m_memoryPool : NULL,
+                 stream_type);
+@@ -3201,7 +3201,7 @@
+     switch (streamInfo->stream_type) {
+     case CAM_STREAM_TYPE_VIDEO: {
+         QCameraVideoMemory *video_mem = new QCameraVideoMemory(
+-                mGetMemory, FALSE, QCAMERA_MEM_TYPE_BATCH);
++                mGetMemory, mCallbackCookie, FALSE, QCAMERA_MEM_TYPE_BATCH);
+         if (video_mem == NULL) {
+             LOGE("Out of memory for video obj");
+             return NULL;
+--- a/device/smartisan/odin/camera/QCamera2/HAL/QCameraMem.cpp
++++ b/device/smartisan/odin/camera/QCamera2/HAL/QCameraMem.cpp
+@@ -1048,12 +1048,12 @@
+  *
+  * RETURN     : none
+  *==========================================================================*/
+-QCameraStreamMemory::QCameraStreamMemory(camera_request_memory memory,
++QCameraStreamMemory::QCameraStreamMemory(camera_request_memory memory, void *cookie,
+         bool cached,
+         QCameraMemoryPool *pool,
+         cam_stream_type_t streamType, __unused cam_stream_buf_type bufType)
+     :QCameraMemory(cached, pool, streamType),
+-     mGetMemory(memory)
++     mGetMemory(memory), mCallbackCookie(cookie)
+ {
+     for (int i = 0; i < MM_CAMERA_MAX_NUM_FRAMES; i ++)
+         mCameraMemory[i] = NULL;
+@@ -1099,7 +1099,7 @@
+         if (isSecure == SECURE) {
+             mCameraMemory[i] = 0;
+         } else {
+-            mCameraMemory[i] = mGetMemory(mMemInfo[i].fd, mMemInfo[i].size, 1, this);
++            mCameraMemory[i] = mGetMemory(mMemInfo[i].fd, mMemInfo[i].size, 1, mCallbackCookie);
+         }
+     }
+     mBufferCount = count;
+@@ -1131,7 +1131,7 @@
+     }
+ 
+     for (int i = mBufferCount; i < mBufferCount + count; i++) {
+-        mCameraMemory[i] = mGetMemory(mMemInfo[i].fd, mMemInfo[i].size, 1, this);
++        mCameraMemory[i] = mGetMemory(mMemInfo[i].fd, mMemInfo[i].size, 1, mCallbackCookie);
+     }
+     mBufferCount = (uint8_t)(mBufferCount + count);
+     ATRACE_END();
+@@ -1279,9 +1279,9 @@
+  *
+  * RETURN     : none
+  *==========================================================================*/
+-QCameraVideoMemory::QCameraVideoMemory(camera_request_memory memory,
++QCameraVideoMemory::QCameraVideoMemory(camera_request_memory memory, void *cookie,
+                                        bool cached, QCameraMemType bufType)
+-    : QCameraStreamMemory(memory, cached)
++    : QCameraStreamMemory(memory, cookie, cached)
+ {
+     memset(mMetadata, 0, sizeof(mMetadata));
+     memset(mNativeHandle, 0, sizeof(mNativeHandle));
+@@ -1384,7 +1384,7 @@
+     if (!(mBufType & QCAMERA_MEM_TYPE_BATCH)) {
+         for (int i = mBufferCount; i < count + mBufferCount; i ++) {
+             mMetadata[i] = mGetMemory(-1,
+-                    sizeof(media_metadata_buffer), 1, this);
++                    sizeof(media_metadata_buffer), 1, mCallbackCookie);
+             if (!mMetadata[i]) {
+                 LOGE("allocation of video metadata failed.");
+                 for (int j = mBufferCount; j <= i-1; j ++) {
+@@ -1449,7 +1449,7 @@
+ 
+     for (int i = 0; i < buf_cnt; i++) {
+         mMetadata[i] = mGetMemory(-1,
+-                sizeof(media_metadata_buffer), 1, this);
++                sizeof(media_metadata_buffer), 1, mCallbackCookie);
+         if (!mMetadata[i]) {
+             LOGE("allocation of video metadata failed.");
+             for (int j = (i - 1); j >= 0; j--) {
+@@ -1791,7 +1791,7 @@
+  *
+  * RETURN     : none
+  *==========================================================================*/
+-QCameraGrallocMemory::QCameraGrallocMemory(camera_request_memory memory)
++QCameraGrallocMemory::QCameraGrallocMemory(camera_request_memory memory, void *cookie)
+         : QCameraMemory(true), mColorSpace(ITU_R_601_FR)
+ {
+     mMinUndequeuedBuffers = 0;
+@@ -1800,6 +1800,7 @@
+     mWidth = mHeight = mStride = mScanline = mUsage = 0;
+     mFormat = HAL_PIXEL_FORMAT_YCrCb_420_SP;
+     mGetMemory = memory;
++    mCallbackCookie = cookie;
+     for (int i = 0; i < MM_CAMERA_MAX_NUM_FRAMES; i ++) {
+         mBufferHandle[i] = NULL;
+         mLocalFlag[i] = BUFFER_NOT_OWNED;
+@@ -1951,7 +1952,7 @@
+                     mGetMemory(mPrivateHandle[dequeuedIdx]->fd,
+                     (size_t)mPrivateHandle[dequeuedIdx]->size,
+                     1,
+-                    (void *)this);
++                    mCallbackCookie);
+             LOGH("idx = %d, fd = %d, size = %d, offset = %d",
+                      dequeuedIdx, mPrivateHandle[dequeuedIdx]->fd,
+                     mPrivateHandle[dequeuedIdx]->size,
+@@ -2072,7 +2073,7 @@
+                     mGetMemory(mPrivateHandle[dequeuedIdx]->fd,
+                     (size_t)mPrivateHandle[dequeuedIdx]->size,
+                     1,
+-                    (void *)this);
++                    mCallbackCookie);
+             LOGH("idx = %d, fd = %d, size = %d, offset = %d",
+                      dequeuedIdx, mPrivateHandle[dequeuedIdx]->fd,
+                     mPrivateHandle[dequeuedIdx]->size,
+@@ -2263,7 +2264,7 @@
+             mGetMemory(mPrivateHandle[cnt]->fd,
+                     (size_t)mPrivateHandle[cnt]->size,
+                     1,
+-                    (void *)this);
++                    mCallbackCookie);
+         LOGH("idx = %d, fd = %d, size = %d, offset = %d",
+                cnt, mPrivateHandle[cnt]->fd,
+               mPrivateHandle[cnt]->size,
+@@ -2322,7 +2323,10 @@
+     LOGD("E ", __FUNCTION__);
+ 
+     for (int cnt = 0; cnt < mMappableBuffers; cnt++) {
+-        mCameraMemory[cnt]->release(mCameraMemory[cnt]);
++        if (mCameraMemory[cnt]) {
++            mCameraMemory[cnt]->release(mCameraMemory[cnt]);
++            mCameraMemory[cnt] = NULL;
++        }
+         struct ion_handle_data ion_handle;
+         memset(&ion_handle, 0, sizeof(ion_handle));
+         ion_handle.handle = mMemInfo[cnt].handle;
+@@ -2364,6 +2368,7 @@
+ {
+     if (index >= mMappableBuffers)
+         return BAD_INDEX;
++    if (!mCameraMemory[index]) return BAD_VALUE;
+     return cacheOpsInternal(index, cmd, mCameraMemory[index]->data);
+ }
+ 
+@@ -2431,7 +2436,7 @@
+         return -1;
+     }
+     for (int i = 0; i < mMappableBuffers; i++) {
+-        if (mCameraMemory[i]->data == opaque) {
++        if (mCameraMemory[i] && mCameraMemory[i]->data == opaque) {
+             index = i;
+             break;
+         }
+@@ -2455,7 +2460,7 @@
+         LOGE("index out of bound");
+         return (void *)BAD_INDEX;
+     }
+-    return mCameraMemory[index]->data;
++    return mCameraMemory[index] ? mCameraMemory[index]->data : NULL;
+ }
+ 
+ /*===========================================================================
+--- a/device/smartisan/odin/camera/QCamera2/HAL/QCameraMem.h
++++ b/device/smartisan/odin/camera/QCamera2/HAL/QCameraMem.h
+@@ -207,7 +207,7 @@
+ // framework. They are allocated from /dev/ion or gralloc.
+ class QCameraStreamMemory : public QCameraMemory {
+ public:
+-    QCameraStreamMemory(camera_request_memory getMemory,
++    QCameraStreamMemory(camera_request_memory getMemory, void *cookie,
+                         bool cached,
+                         QCameraMemoryPool *pool = NULL,
+                         cam_stream_type_t streamType = CAM_STREAM_TYPE_DEFAULT,
+@@ -225,6 +225,7 @@
+ 
+ protected:
+     camera_request_memory mGetMemory;
++    void *mCallbackCookie;
+     camera_memory_t *mCameraMemory[MM_CAMERA_MAX_NUM_FRAMES];
+ };
+ 
+@@ -232,7 +233,7 @@
+ // framework. They are allocated from /dev/ion or gralloc.
+ class QCameraVideoMemory : public QCameraStreamMemory {
+ public:
+-    QCameraVideoMemory(camera_request_memory getMemory, bool cached,
++    QCameraVideoMemory(camera_request_memory getMemory, void *cookie, bool cached,
+             QCameraMemType bufType = QCAMERA_MEM_TYPE_DEFAULT);
+     virtual ~QCameraVideoMemory();
+ 
+@@ -265,7 +266,7 @@
+         BUFFER_OWNED,
+     };
+ public:
+-    QCameraGrallocMemory(camera_request_memory getMemory);
++    QCameraGrallocMemory(camera_request_memory getMemory, void *cookie);
+     void setNativeWindow(preview_stream_ops_t *anw);
+     virtual ~QCameraGrallocMemory();
+ 
+@@ -301,6 +302,7 @@
+     int mWidth, mHeight, mFormat, mStride, mScanline, mUsage;
+     typeof (MetaData_t::refreshrate) mMaxFPS;
+     camera_request_memory mGetMemory;
++    void *mCallbackCookie;
+     camera_memory_t *mCameraMemory[MM_CAMERA_MAX_NUM_FRAMES];
+     int mMinUndequeuedBuffers;
+     enum ColorSpace_t mColorSpace;

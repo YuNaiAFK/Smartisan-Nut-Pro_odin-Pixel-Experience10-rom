@@ -1,0 +1,11 @@
+--- a/apex/ld.config.txt
++++ b/apex/ld.config.txt
+@@ -91,6 +91,8 @@
+ namespace.sphal.search.paths += /odm/${LIB}/vndk-sp
+ namespace.sphal.search.paths += /vendor/${LIB}/vndk-sp
+ namespace.sphal.search.paths += /system/${LIB}/vndk-sp${VNDK_VER}
++# VNDK-lite keeps same-process HAL dependencies in an unversioned directory.
++namespace.sphal.search.paths += /system/${LIB}/vndk-sp
+ 
+ namespace.sphal.permitted.paths += /odm/${LIB}/hw
+ namespace.sphal.permitted.paths += /odm/${LIB}/egl

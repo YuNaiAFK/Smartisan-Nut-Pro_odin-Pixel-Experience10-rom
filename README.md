@@ -1,8 +1,8 @@
 # Pixel Experience 10 · 堅果 Pro
 
-**v1.1.2 社群正式版** · Android 10 · 60 Hz · Linux 3.18.124 · 版本號 `176715c389`
+**v1.1.3 社群正式版** · Android 10 · 60 Hz · Linux 3.18.124 · 版本號 `ff5bb45153`
 
-[下載完整 ROM（897 MiB）](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.2/PixelExperience_odin-10.0-20261227-0640-UNOFFICIAL-YuNaiAFK.zip) · [發行說明](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/tag/v1.1.2) · [編譯指南](source/README.md) · [回報問題](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/issues)
+[下載完整 ROM（897 MiB）](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.3/PixelExperience_odin-10.0-20270101-1727-UNOFFICIAL.zip) · [發行說明](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/tag/v1.1.3) · [編譯指南](source/README.md) · [回報問題](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/issues)
 
 適用於第一代 Smartisan 堅果 Pro **OD103（standard）**。內建 Google 服務、雙揚聲器與手勢條設定，不需另刷 GApps，也不需要 Root。檔名中的 `UNOFFICIAL` 表示這是社群移植版，並非 PixelExperience 團隊或錘子科技的官方發行版。
 
@@ -13,16 +13,23 @@
 
 | 目前狀況 | 選擇與操作 |
 | --- | --- |
-| 首次安裝，或從其他 ROM 轉換 | 下載 [完整 ZIP](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.2/PixelExperience_odin-10.0-20261227-0640-UNOFFICIAL-YuNaiAFK.zip)，按[全新安裝](#clean)操作。 |
-| 已使用本專案的 PE10，想更新完整系統 | 下載 [完整 ZIP](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.2/PixelExperience_odin-10.0-20261227-0640-UNOFFICIAL-YuNaiAFK.zip)，按[保留資料升級](#upgrade)操作。 |
+| 首次安裝，或從其他 ROM 轉換 | 下載 [完整 ZIP](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.3/PixelExperience_odin-10.0-20270101-1727-UNOFFICIAL.zip)，按[全新安裝](#clean)操作。 |
+| 已使用本專案的 PE10，想更新完整系統 | 下載 [完整 ZIP](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.3/PixelExperience_odin-10.0-20270101-1727-UNOFFICIAL.zip)，按[保留資料升級](#upgrade)操作。 |
 | 已使用 v1.1（`95e39da94c`），只想修正聽筒增益歸零後的無聲問題 | 可只下載 [Boot IMG（11 MiB）](https://github.com/YuNaiAFK/Smartisan-Nut-Pro_odin-Pixel-Experience10-rom/releases/download/v1.1.1/PE10-odin-v1.1.1-60Hz-boot.img)，按[僅更新 Boot](#boot-fix)操作。 |
-| 已使用 v1.1.1，重開機後手勢條下方又出現留白 | 保留資料升級至 v1.1.2。這次修正位於 SystemUI，單刷 Boot 無效。 |
+| 已使用 v1.1.2 或更早版本，開啟相機時閃退 | 保留資料升級至 v1.1.3。本次更新包含相機驅動及系統元件，單刷 Boot 無效。 |
 
-**v1.1.2 只提供完整 ZIP**，已包含 v1.1.1 的音訊修正。上表的舊版 Boot 僅供留在 v1.1 的使用者選用。GitHub 自動產生的 `Source code` 壓縮檔不能刷入。
+**v1.1.3 只提供完整 ZIP**，已包含 v1.1.1 的音訊修正。上表的舊版 Boot 僅供留在 v1.1 的使用者選用。GitHub 自動產生的 `Source code` 壓縮檔不能刷入。
 
-## v1.1.2 修正與內建功能
+## v1.1.3 更新重點
 
-修正隱藏手勢條後，重開機又出現底部留白的問題。若開機時已啟用手勢導覽及隱藏選項，但系統仍保留導覽列高度，SystemUI 會重新套用設定。不需要 Root 或開機指令稿。TWRP 安裝畫面會顯示 `by YuNaiAFK`。
+- **相機**：修正舊版相機驅動傳錯記憶體回呼參數，導致開啟預覽時閃退的問題。已實測前後鏡頭切換、拍照、錄影與回放。
+- **開機**：OD103 沒有獨立的藍牙韌體分割區。改為嘗試掛載但不強制等待，保留資料分割區檢查。同一部手機一般重新開機的 `boot_complete` 從 67 秒降至 47 秒；更新後首次開機需額外時間。
+- **影片**：補上軟體編解碼服務尋找圖形函式庫的路徑，修正載入失敗後的服務閃退。實測 VP8 編碼、解碼皆成功。
+- **系統服務**：處理資源覆蓋服務停止失敗、修正主要使用者 ID 判斷，並由系統服務提供電信業者預載應用程式設定。關機時先停止高通顯示後處理服務。
+
+## 內建功能
+
+沿用 v1.1.2 的修正：隱藏手勢條後，重開機仍可移除底部留白。若開機時已啟用手勢導覽及隱藏選項，但系統仍保留導覽列高度，SystemUI 會重新套用設定。不需要 Root 或開機指令稿。TWRP 安裝畫面會顯示 `by YuNaiAFK`。
 
 v1.1 在關閉聽筒時，會一併關閉底部揚聲器仍在使用的音訊時鐘。新版將聽筒增益調到 **0** 時，只會關閉聽筒，底部揚聲器可繼續播放。
 
@@ -44,14 +51,14 @@ v1.1 在關閉聽筒時，會一併關閉底部揚聲器仍在使用的音訊時
 4. **核對檔案。** 在下載資料夾開啟 PowerShell，執行所選檔案對應的指令。核對 SHA-256 相符後，再將原檔複製到手機。
 
 <details>
-<summary>完整 ROM · ZIP · 940,563,031 位元組</summary>
+<summary>完整 ROM · ZIP · 940,577,590 位元組</summary>
 
 ```powershell
-Get-FileHash .\PixelExperience_odin-10.0-20261227-0640-UNOFFICIAL-YuNaiAFK.zip -Algorithm SHA256
+Get-FileHash .\PixelExperience_odin-10.0-20270101-1727-UNOFFICIAL.zip -Algorithm SHA256
 ```
 
 ```text
-46B67386426F0F4C3C35015CE32C71451B869032FC235A926A136B36073180E3
+7CCAEF9E0F8DA0E9B2D44187FD69DAA2EA502C569BCAB49C4350C9089D901223
 ```
 
 </details>
@@ -79,14 +86,14 @@ B17133B80552E4B47DCF8DE4FF08D18C132589E5F2E3E115B3D174B1B49BBDF4
 
 僅適用於本專案的 PE10。請先備份，**不要執行 Wipe 或 Format Data**。
 
-1. 在 TWRP 選擇「安裝」（Install），選取 v1.1.2 完整 ZIP，滑動確認。
+1. 在 TWRP 選擇「安裝」（Install），選取 v1.1.3 完整 ZIP，滑動確認。
 2. 確認安裝成功後，選擇「重新啟動 → 系統」。不要刷回舊版 Boot，否則會失去音訊修正。
 
 <a id="clean"></a>
 
 ### 全新安裝
 
-1. 在 TWRP 選擇「安裝」（Install），選取 v1.1.2 完整 ZIP，滑動確認。
+1. 在 TWRP 選擇「安裝」（Install），選取 v1.1.3 完整 ZIP，滑動確認。
 2. **僅在安裝成功後**回到「清除」（Wipe），使用「滑動恢復原廠設定」（Swipe to Factory Reset）。若要保留內部儲存空間，請勿選擇 Format Data 或勾選 Internal Storage。
 3. 選擇「重新啟動 → 系統」，完成初始設定。首次開機可能較久。
 
@@ -134,12 +141,13 @@ adb shell 'su -c "/data/adb/modules/zygisk_lsposed/lspctl status"'
 
 | 項目 | 測試結果 |
 | --- | --- |
-| v1.1.2 完整 ZIP | OD103 從 `95e39da94c` 保留資料升級至 `176715c389`。停用臨時指令稿後，實測隱藏時底部預留 0 px、顯示時 40 px，再次隱藏並重開機後仍為 0 px。 |
+| v1.1.3 完整 ZIP | OD103 從 v1.1.2（`176715c389`）保留資料升級至 `ff5bb45153`。重開機後手勢條底部預留為 0 px，Magisk、Zygisk Next 與 LSPosed 可正常運作（另行安裝）。 |
+| 啟動時間 | 同機、同樣保留 Root，更新前後各測一次一般重開機。分割區掛載由 21.219 秒降為 0.853 秒。實際時間因儲存狀態與已安裝的應用程式而異。 |
 | v1.1 升級 | OD103 從未加密的 PE10 `a3b58bedd7` 保留資料升級至 `95e39da94c`，可正常開機。 |
 | 音訊修正 | 在 v1.1 搭配保留 Magisk 的修正版核心播放網易雲音樂，增益從 67 調至 0 後底部仍有聲音。重開機後以靜音音軌測試 0 → 67 → 0 → 45 → 0，輸出與時鐘狀態正常。 |
 | 系統設定 | 已驗證增益調整、取消高增益、恢復預設、停止播放後關閉聽筒，以及隱藏手勢條與底部留白。 |
 | 行動網路 | 已修正高通 CNE 的舊版 IMS 回呼及空卡槽錯誤。無 SIM 卡時服務可正常啟動，行動數據、通話與 VoLTE 尚待插卡測試。 |
-| 其他功能 | 未提供 Motorola 臉部解鎖。Wi-Fi、藍牙、相機、指紋辨識及 NFC 尚未完整驗證。 |
+| 其他功能 | 未提供 Motorola 臉部解鎖。Wi-Fi 可連線、藍牙可開啟；藍牙周邊配對、指紋辨識及 NFC 尚未完整驗證。 |
 
 > **建議使用備用機。** 安全性修補程式停在 2020-12-05，SELinux 為寬容模式（Permissive），系統使用測試金鑰簽署。不建議作為主要通訊設備或用來處理敏感資料。
 
